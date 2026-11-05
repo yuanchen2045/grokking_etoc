@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+message: "Cite this software when using the implementation. Paper citation will be added before the public release."
+title: "Grokking ETOC"
+type: software
+authors:
+  - family-names: Chen
+    given-names: Yu-An
+version: "0.1.0.dev5"
+repository-code: "https://github.com/YuAnChen1234567/grokking_etoc"

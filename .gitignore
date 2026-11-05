@@ -1,4 +1,12 @@
 # Byte-compiled / optimized / DLL files
+# Generated example reports, checkpoints and local validation environments
+artifacts/
+.validation/
+checkpoints/
+*.pt
+*.pth
+.env
+
 __pycache__/
 *.py[codz]
 *$py.class

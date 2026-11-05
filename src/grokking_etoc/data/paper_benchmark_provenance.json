@@ -1,0 +1,112 @@
+{
+  "schema_version": 1,
+  "description": "Original arithmetic ETOC trajectories: both tasks, seeds 0 through 7, no new training.",
+  "variant": "original",
+  "sources": {
+    "output/etoc-horizon-20k-eight-seeds-20261012/analysis/checks.json": "80a2f9aa4af8440cf50ea5e3090445007c059d8dfeb48156f732bbbfda4fec2d",
+    "output/etoc-horizon-20k-eight-seeds-20261012/observables/merged_curves.csv": "3f8a2abe597cef9d0a08ec94533b2e0d4945d6d2f6fe642fa17011128c51baf1",
+    "output/etoc-horizon-20k-eight-seeds-20261012/analysis/learning_curves.csv": "571ad91c93ff4c696869cb3f9ae2102570635fa7c774d2daedbbfed46c4a1223",
+    "output/etoc-horizon-20k-eight-seeds-20261012/analysis/endpoints_10k_20k.csv": "bc66195e42dc46ba28ff63fc3cbbca61f33d884313e6bee328bd5f60a14c6664"
+  },
+  "source_verification": "Consumed CSVs match the pinned archive analysis/checks.json source/output SHA256 locks.",
+  "fixtures": {
+    "paper_benchmark.npz": {
+      "sha256": "ec520097c9a1a2e38e296e9a3073518b5236ad35db0e3321d687d4789eb30e96",
+      "size_bytes": 109071,
+      "runs": 16,
+      "records_per_run": 201
+    }
+  },
+  "run_order": [
+    {
+      "task": "addition",
+      "seed": 0
+    },
+    {
+      "task": "addition",
+      "seed": 1
+    },
+    {
+      "task": "addition",
+      "seed": 2
+    },
+    {
+      "task": "addition",
+      "seed": 3
+    },
+    {
+      "task": "addition",
+      "seed": 4
+    },
+    {
+      "task": "addition",
+      "seed": 5
+    },
+    {
+      "task": "addition",
+      "seed": 6
+    },
+    {
+      "task": "addition",
+      "seed": 7
+    },
+    {
+      "task": "multiplication",
+      "seed": 0
+    },
+    {
+      "task": "multiplication",
+      "seed": 1
+    },
+    {
+      "task": "multiplication",
+      "seed": 2
+    },
+    {
+      "task": "multiplication",
+      "seed": 3
+    },
+    {
+      "task": "multiplication",
+      "seed": 4
+    },
+    {
+      "task": "multiplication",
+      "seed": 5
+    },
+    {
+      "task": "multiplication",
+      "seed": 6
+    },
+    {
+      "task": "multiplication",
+      "seed": 7
+    }
+  ],
+  "storage": {
+    "floating_point": "float64; Python float parsing of original CSV decimal values",
+    "steps": "int64; 0 through 20000 at cadence 100",
+    "qk_startup": "NaN at step 0, preserving the undefined temporal increment",
+    "expected_times": "int64, run by horizon",
+    "horizons": [
+      10000,
+      20000
+    ]
+  },
+  "fit_definition": "Original all-finite-history two-mean SSE fit, minimum 10 observations per segment, earliest numerical tie, first-right timestamp; no gain or stability filtering.",
+  "reference_definition": "First of three consecutive test accuracies >= 0.9 at cadence 100; onset time, not confirmation time.",
+  "inside_interval_definition": "Strict kk_time < grokking_time < qk_time.",
+  "strict_bracket_counts": {
+    "10000": {
+      "addition": 7,
+      "multiplication": 8,
+      "total": 15
+    },
+    "20000": {
+      "addition": 4,
+      "multiplication": 6,
+      "total": 10
+    }
+  },
+  "scope": "Fixed-horizon localization replay of familiar runs; not first-alert timing or an independent predictive benchmark."
+}

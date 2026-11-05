@@ -1,0 +1,34 @@
+{
+  "description": "Real archived seed 6; each task sampled every 100 steps through 20000.",
+  "sources": {
+    "output/etoc-horizon-20k-eight-seeds-20261012/analysis/learning_curves.csv": "571ad91c93ff4c696869cb3f9ae2102570635fa7c774d2daedbbfed46c4a1223",
+    "output/etoc-horizon-20k-eight-seeds-20261012/analysis/prefix_events.csv": "6e8a421950c420db1541494bdd9d99789a0a5fdc9e6c37eb9ebefa344da9d9c3",
+    "output/etoc-horizon-20k-eight-seeds-20261012/observables/merged_curves.csv": "3f8a2abe597cef9d0a08ec94533b2e0d4945d6d2f6fe642fa17011128c51baf1",
+    "output/etoc-copy-eight-seeds-20261018/analysis/learning_curves.csv": "2244cf6ad41b4b533a92f52d84d0b3dd9b7244a86c004cb8680b8ec80f70ac79",
+    "output/etoc-copy-eight-seeds-20261018/analysis/prefix_events.csv": "d6575b0d76002207ce85f582e7fa13942e57d327ad4be778c30fd6e446f026ce",
+    "output/etoc-copy-eight-seeds-20261018/analysis/plot_data.csv": "a45cae5164db3ed6e2745a2c11824f06aca306ed800f1efc5e4140debe0ddb88",
+    "output/etoc-copy-eight-seeds-20261018/observables/merged_curves.csv": "cc3a50d0b9963e46271686f2ac2dbff769fbbff4253a8095b8f8ba8233150fad",
+    "output/addition-variant-screen-20261004/timing/audit_timing.py": "5eee6ee1a0f8f7729ccce3c6d0250d90f21bb7a81a3f9302f1a7f8911a82534e"
+  },
+  "fixtures": {
+    "addition_seed6.npz": {
+      "sha256": "1aa255e7e2298ec3be14c953db34459fb74424caa2f2e8cf3e97a5acb7faad69",
+      "task": "addition",
+      "seed": 6,
+      "records": 201
+    },
+    "multiplication_seed6.npz": {
+      "sha256": "643f689088f3a60d385050c987caf19d34da338942aa4781d84aaab6e5f521a8",
+      "task": "multiplication",
+      "seed": 6,
+      "records": 201
+    },
+    "copy_seed6.npz": {
+      "sha256": "d4a57bb5fa8fbdfca3c3a97218081271f7ee5bd7fab11d9ca9d43172f232e5ba",
+      "task": "copy",
+      "seed": 6,
+      "records": 201
+    }
+  },
+  "prefix_comparisons_all_archived_seeds": 9624
+}
