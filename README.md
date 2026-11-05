@@ -10,10 +10,10 @@ Localization checks the ordering:
 Key–Key Change Time < Grokking Time < Query–Key Change Time
 ```
 
-The library updates both change-time estimates as training proceeds. When
-they remain stable and the Query–Key time exceeds the Key–Key time, it
-confirms an interval. It then checks whether the observed Grokking time lies
-inside. **No fixed number of training steps is required.**
+The library updates both change-time estimates during training. Once the
+estimates remain stable and the Query–Key time exceeds the Key–Key time, it
+confirms their interval and checks whether the observed Grokking time falls
+inside.
 
 Localization and prediction have separate roles:
 
@@ -21,11 +21,6 @@ Localization and prediction have separate roles:
 |---|---|---|
 | Stable Localization | Stable ETOC change times and an observed Grokking time → interval membership | Available |
 | Online Prediction | Incoming KK values → warning time and future interval | Available as an initial slope-based method |
-
-The two-mean fit uses observations on both sides of a split. Its estimated
-change time and the time when enough evidence becomes available therefore
-have different meanings. The stability check uses only ETOC history; the
-Grokking reference enters the interval comparison afterward.
 
 The workflow is:
 
@@ -78,28 +73,27 @@ interval. Its default stability rule requires:
 2. A range of at most two observation intervals for each estimate.
 3. QK change time greater than KK change time throughout that window.
 
-For observations 100 steps apart, the tolerance is 200 steps. The twenty
-observations span 1,900 steps. `--window` and `--tolerance-intervals` adjust
-these settings. Neither setting depends on the total training length.
+With observations 100 steps apart, the default window spans 1,900 steps
+and permits a 200-step range in each estimate. Use `--window` to adjust
+persistence and `--tolerance-intervals` to adjust the permitted range.
 
 The command saves `artifacts/paper_stability_w20.csv` and `.json`. The CSV
 summarizes each seed; the JSON retains every confirmed episode and its closure.
 
-Since version `0.1.0.dev3`, **window 20** is the default. To require a longer
-stable period, select 30:
+To extend the default window from 20 to 30 observations:
 
 ```bash
 python -m grokking_etoc.check_stability --window 30
 ```
 
-`first` describes the earliest confirmed interval; `current` describes the
-interval that remains active now. Check both when reviewing a run. The
-[result guide](#read-the-localization-result) explains their fields and statuses.
+The output retains the earliest confirmed interval as `first` and the active
+interval as `current`. See [Read the Localization Result](#read-the-localization-result)
+to interpret their bounds and statuses.
 
 ## Analyze Your Own Signals
 
-Provide the recorded steps, Key–Key ETOC, Query–Key ETOC, and your independently
-measured Grokking time:
+For a run with an independently measured Grokking time of 6,500, provide
+that reference together with the recorded steps and ETOC measurements:
 
 ```python
 from grokking_etoc import StabilityConfig, locate_stable_grokking
@@ -113,10 +107,9 @@ print(result["current"])  # Latest active stable interval, or None
 print(result["status"])  # "inside", "outside", or "unresolved"
 ```
 
-The arrays share one training-step axis. Use `None` or `NaN` for missing ETOC
-measurements. The function follows all supplied observations. Optional
-`until` limits the replay to an available prefix and excludes future values.
-Replace 6,500 with your run's independently measured Grokking time.
+Align the arrays on one training-step axis, using `None` or `NaN` for missing
+ETOC measurements. To inspect the state at an earlier step, pass that step
+through `until`.
 
 Alternatively, let a declared accuracy criterion supply the reference:
 
@@ -130,15 +123,14 @@ result = locate_stable_grokking(
 )
 ```
 
-This uses the first of three consecutive observations at or above 90% test
-accuracy, sampled 100 steps apart. All three observations must exist by the
-latest included step. Accuracy fractions lie in [0,1]. If accuracy uses a different
-sampling schedule, also pass `accuracy_steps` and its cadence.
+This criterion confirms the reference after three consecutive observations
+reach 90% test accuracy, then assigns the first of those observations as the
+Grokking time. Supply accuracy as fractions in [0,1]. For accuracy recorded
+on another schedule, pass its `accuracy_steps` and `accuracy_cadence`.
 
-Use your task's own Grokking definition through `grokking_time` when appropriate.
-The accuracy threshold supplies a reference; evidence of delayed generalization
-comes from the task's training and test behavior. The ETOC fits never use
-accuracy or the reference time to select their splits.
+The comparison uses either your supplied `grokking_time` or this accuracy
+reference alongside the interval selected from ETOC history. Choose the
+reference according to your task's definition of Grokking.
 
 ## Collect ETOCs from Your Transformer
 
@@ -186,10 +178,10 @@ def track_training(model, probe_inputs, train_step, total_steps, every=100):
     return monitor
 ```
 
-Here, `train_step()` performs one optimizer update using your procedure. Place
-the fixed inputs on the model's device. Inputs may be a tensor, tuple, or
-dictionary; your extractor decides how to pass them to the model.
-`capture_qk` evaluates without gradients and restores the module training modes.
+Implement `train_step()` with your optimizer update and `extract_qk()` with
+your model's query/key interface. Place the fixed probe inputs on the model's
+device and let the extractor pass their tensor, tuple or dictionary structure
+to the model.
 
 For a complete run, use your training budget and observation interval, then
 check the current interval:
@@ -207,19 +199,18 @@ with open("artifacts/localization.json", "w", encoding="utf-8") as handle:
     json.dump(result, handle, indent=2, allow_nan=False)
 ```
 
-Use the monitor returned by `track_training`, or call this method from your
-existing training loop after each observation. Your training procedure sets
-`total_steps`; the interval tracker imposes no training budget. The method
-also accepts test accuracy and its observation steps. Set
-`ETOCMonitor(stability_config=StabilityConfig(...))` to customize persistence.
+Call `localize_stable()` on the returned monitor or after each observation
+in your training loop. It accepts the same reference arguments as
+`locate_stable_grokking()`. Configure persistence when creating the monitor
+through `ETOCMonitor(stability_config=StabilityConfig(...))`.
 
 ### Key Comparisons and Dimensions
 
-The general measurement compares fixed pairs of keys from different probes
-at matching token positions. It samples at most 4,096 unordered pairs once,
-includes both directions in each head, and takes the pooled 90th percentile.
-This supports continuous and context-dependent keys. Use `kk_positions` for
-a fixed position subset, or supply explicit endpoint pairs:
+For continuous or context-dependent keys, the default measurement compares
+fixed pairs from different probes at matching token positions. It samples
+at most 4,096 unordered pairs, includes both directions in each head, and
+takes the pooled 90th percentile. Select positions through `kk_positions`
+or supply explicit endpoint pairs:
 
 ```python
 monitor = ETOCMonitor(
@@ -235,7 +226,9 @@ An endpoint is `[probe_index, token_position]`. The default needs two or more
 probes; explicit pairs also support within-sequence comparisons.
 `max_key_pairs` and `pair_seed` control the default sample.
 
-To reproduce the paper's token comparisons, use:
+The paper instead compares one key per unique token at each selected
+position. This requires repeated occurrences of a token to yield the same
+key. To reproduce those comparisons, use:
 
 ```python
 monitor = ETOCMonitor(
@@ -246,22 +239,18 @@ monitor = ETOCMonitor(
 )
 ```
 
-This preset chooses one key per unique token at each selected position and
-checks that repeated occurrences yield the same key. The bundled paper traces
-use this preset. Generic occurrence sampling defines a different comparison
-set and need not reproduce the same signal.
-
-Any positive head count works. If **head_dim** is odd, the monitor appends one
-zero coordinate for the diagnostic calculation and keeps
-`theta=sqrt(original_head_dim)`. It leaves the model's attention unchanged.
+For any positive head count, the monitor handles an odd `head_dim` by appending
+one zero coordinate to the diagnostic inputs while retaining
+`theta=sqrt(original_head_dim)`.
 For padded inputs, select positions valid in every probe or prepare a fixed
 valid selection in the extractor. `query_positions` and `key_positions`
 select the Query–Key projector mixtures; all positions enter by default.
 
 ## Read the Localization Result
 
-The [output guide](docs/library_output.md) shows an actual result, explains
-the returned statuses, and compares windows20 and30 on the original runs.
+Use these fields to read an interval's bounds and status. The
+[output guide](docs/library_output.md) walks through an actual result and
+compares windows 20 and 30.
 
 | Field | Meaning |
 |---|---|
@@ -277,10 +266,9 @@ the returned statuses, and compares windows20 and30 on the original runs.
 | `reason` | Why the comparison receives that status |
 | `reference` | Reference source, confirmation time, and accuracy settings |
 
-The comparison is strict. Equality with either endpoint counts as `outside`.
-Reversed bounds prevent stability confirmation. An absent stable interval or
-an unavailable reference gives `unresolved`. These statuses describe interval
-membership, not a classifier of whether the task exhibits grokking.
+The status records strict interval membership: equality with either endpoint
+counts as `outside`. Reversed bounds prevent confirmation, while a missing
+stable interval or reference gives `unresolved`.
 
 To inspect the two bounds and the time when the library confirms them:
 
@@ -299,20 +287,18 @@ for name in ("first", "current"):
         })
 ```
 
-Each change-time fit needs ten finite measurements on both sides of the split.
-Boundary and tied optima retain the original estimator's behavior. Stability
-uses only estimate persistence and ordering, with no gain or rise threshold.
+Each change-time fit needs ten finite measurements on both sides of its
+split, so the estimated change time precedes the time when the fit becomes
+available. Confirmation then requires persistent estimates with KK before QK.
 
-After confirmation, the tracker continues to measure the estimate ranges
-from the start of that episode's qualifying window. If either range exceeds
-the tolerance, ordering breaks, or observations are missing, it closes the
-episode and waits for a fresh qualifying window. This prevents gradual drift
-from passing indefinitely. Sampling gaps also restart persistence.
+To detect drift after confirmation, the tracker measures estimate ranges
+from the start of the episode's qualifying window. It closes the episode
+when a range exceeds the tolerance, ordering breaks, or measurements are
+missing. A sampling gap also restarts the persistence check.
 
-The `first` record never switches to a later, more favorable interval.
-`first.status` compares its original bounds with the reference available now;
-`first.at_confirmation` records whether the reference was available then.
-Thus a later reference does not appear to have been known earlier.
+The `first` record retains the original bounds of the earliest confirmed
+episode. Its `status` compares those bounds with the reference available now,
+while `at_confirmation` preserves the comparison at the time of confirmation.
 
 ## Recorded-Run Results
 
@@ -332,16 +318,15 @@ python -m grokking_etoc.check_paper --horizon 10000
 python -m grokking_etoc.check_paper --horizon 20000
 ```
 
-Those endpoints reproduce historical results; they are not requirements for
-the stability workflow. The [original localization guide](docs/localization.md)
-records their definitions and results.
+The [original localization guide](docs/localization.md) defines these
+fixed-horizon comparisons and records their per-seed results.
 
 The [modulo97 and modulo127 experiments](docs/moduli_transfer.md) add eight
 runs with delayed generalization. With window 20, the first confirmed
 interval contains the reference in seven runs; one run has no confirmation
 within 20k steps. Window 30 confirms six correct first intervals and leaves
 two runs unconfirmed. All four modulo127 runs succeed under windows 10, 20
-and 30. The report includes each seed, confirmation time and later closures.
+and 30.
 
 
 ## More Examples
@@ -351,29 +336,27 @@ python examples/replay_trace.py --task addition --until 10000 --plot
 python examples/train_continuous.py --steps 2 --output artifacts/continuous.json
 ```
 
-The first command plots and localizes a saved seed-6 run. The second checks
-live measurement on continuous sequence regression with three heads and five
-dimensions per head. It performs two CPU updates. The arithmetic training
-example is `examples/train_demo.py`.
+The first command plots and localizes a saved seed-6 run. The second runs
+two CPU updates on continuous sequence regression to demonstrate measurement
+with three heads and five dimensions per head.
 
-For a new modulus with full learning curves, q/k histories, ETOCs and interval
-reports, run:
+To train on another modulus and save learning curves, q/k histories, ETOCs
+and interval reports, use the modular training example. Add `--device cpu`
+if you want to run it on the CPU:
 
 ```bash
 python examples/train_modular.py --modulus 47 --tasks addition multiplication --seeds 0 1 --steps 20000
 ```
 
-This example uses the same architecture and optimizer with the new input and
-output sizes. It evaluates windows10/20/30 together. `--steps` sets a training
-budget; interval confirmation still depends on stability. Results go to
-`artifacts/modular`. Use `--device cpu` when CUDA is unavailable.
+The example evaluates stability windows 10, 20 and 30 over the requested
+training steps and saves the results to `artifacts/modular`.
 
 ## Online Prediction
 
-Use `OnlineGrokkingPredictor` for the initial online method. Its defaults skip
-ten sampling intervals, then check the slope over the last five KK values.
-Two consecutive qualifying slopes trigger one warning. The rule uses only
-step and KK values available now; QK and accuracy never enter the prediction.
+`OnlineGrokkingPredictor` detects rapid changes in incoming KK measurements.
+It skips the first ten sampling intervals, accumulates a warmup history,
+then checks the slope over the last five KK values. Two consecutive
+qualifying slopes trigger a warning about the following training interval.
 
 ```python
 from grokking_etoc import OnlineGrokkingPredictor
@@ -387,10 +370,9 @@ def observe_kk(step, kk_value):
     return state
 ```
 
-Call `observe_kk` once per measurement. A warning gives `issued_at` and
-`expires_at`; `new_warning` identifies its first issuance. At a cadence of
-100 steps, the cutoff is 1,000 steps and the forecast covers the next 2,000
-steps after issuance. Warmup starts after the cutoff.
+Call `observe_kk` once per measurement and use `new_warning` to respond when
+the first warning appears. Its `issued_at` and `expires_at` define the
+forecast interval, which spans 2,000 steps at a sampling cadence of 100 steps.
 
 To collect ETOCs and predict in the same training loop, enable the rule on
 the monitor:
@@ -414,19 +396,12 @@ python examples/predict_online.py --task copy --output artifacts/copy_prediction
 The [prediction guide](docs/online_prediction.md) explains the training loop,
 configuration, warning states, output fields and replay examples.
 
-This configuration produces no warnings on eight copy controls. It detects
-4/8 original validation events and 6/8 modulo97/127 events within 2,000 steps.
-The predeclared 5,000-step comparison gives 7/8 and 8/8, respectively. These
-are recorded-stream results, with development and validation kept separate.
-This overview focuses on modulo113, modulo97/127 and copy tasks. The
-[complete trial archive](docs/online_prediction_burnin.md) retains the other
-exploratory settings and clock comparisons. Stable localization keeps its
-default window of 20.
-
-The [earlier alert prototype](docs/decision_evaluation.md) remains available
-for research reproduction through `enable_prediction=True`. It is disabled
-by default. That earlier API is separate from `OnlineGrokkingPredictor`;
-neither changes the localization methods.
+Evaluation on recorded runs separates development from validation. The
+selected configuration produces no warnings on eight copy controls and
+detects 4/8 original validation events and 6/8 modulo97/127 events within
+2,000 steps. The predeclared 5,000-step comparison gives 7/8 and 8/8,
+respectively. See the [complete trial archive](docs/online_prediction_burnin.md)
+for per-run outcomes and comparisons with elapsed-time baselines.
 
 ## Limitations
 
