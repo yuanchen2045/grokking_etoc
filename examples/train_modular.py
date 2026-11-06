@@ -119,7 +119,9 @@ def run(task, seed, args):
         diagnostics = json.loads((source/'diagnostics.json').read_text())
         # Rebuild the live tracker from the exact saved q/k and verify scalar ETOCs.
         for row,q,k in zip(history,q_history,k_history):
-            monitor.observe(row['step'],q,k)
+            monitor.observe(row['step'],q,k,metrics={
+                'train_loss':row['train_ce'],'test_loss':row['test_ce'],
+                'train_accuracy':row['train_accuracy'],'test_accuracy':row['test_accuracy']})
             current = monitor.records[-1]
             for family in ['kk','qk']:
                 if row[family] is None:
@@ -170,7 +172,9 @@ def run(task, seed, args):
         if not all(np.isfinite(value) for value in row.values()):
             raise FloatingPointError('Nonfinite training/evaluation metric')
         q_history.append(q.copy()); k_history.append(k.copy())
-        monitor.observe(step,q,k)
+        monitor.observe(step,q,k,metrics={
+            'train_loss':row['train_ce'],'test_loss':row['test_ce'],
+            'train_accuracy':row['train_accuracy'],'test_accuracy':row['test_accuracy']})
         row.update({name:monitor.records[-1][name] for name in ['kk','qk','kk_status','qk_status']})
         history.append(row)
         diagnostics.append(monitor.last_diagnostics)

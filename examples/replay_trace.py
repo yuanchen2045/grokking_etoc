@@ -13,6 +13,7 @@ def main():
     p.add_argument('--until', type=int, default=10000)
     p.add_argument('--output', type=Path, default=Path('artifacts'))
     p.add_argument('--plot', action='store_true')
+    p.add_argument('--paper-figures', action='store_true', help='Export Loss-QK, Loss-KK and Horizon PDFs')
     args = p.parse_args()
     if not 0 <= args.until <= 20000:
         p.error('--until must be between 0 and 20000')
@@ -38,6 +39,9 @@ def main():
         fig = plot_trace(trace, report, reference_time=reference['time'])
         fig.savefig(args.output / f'{args.task}_seed6.pdf')
         plt.close(fig)
+    if args.paper_figures:
+        from grokking_etoc import export_figures
+        export_figures(trace, args.output / f'{args.task}_seed6_figures')
 
 
 if __name__ == '__main__':

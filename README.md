@@ -22,26 +22,14 @@ Localization and prediction have separate roles:
 | Stable Localization | Stable ETOC change times and an observed Grokking time → interval membership | Available |
 | Online Prediction | Incoming KK values → warning time and future interval | Available as an initial slope-based method |
 
-The workflow is:
+Keep your model and training loop. The library fits into four steps:
 
-```text
-Your one-layer Transformer + fixed probe inputs
-    → query/key measurements during training
-    → Key–Key and Query–Key ETOC histories
-    → stable change-time interval
-    → compare with your observed Grokking time
-```
+1. [Capture queries and keys](#collect-etocs-from-your-transformer) from fixed inputs during training.
+2. Record ETOCs together with the losses and accuracies from your evaluation code.
+3. [Locate Grokking](#read-the-localization-result) or enable [online warnings](#online-prediction).
+4. [Export the figures](#export-figures) to inspect losses, ETOCs and change-time histories.
 
-For online warnings, the workflow is:
-
-```text
-Incoming Key–Key ETOC → ignore initial observations → detect rapid changes
-    → issue one warning → retain the warning and its expiry time
-```
-
-Start with [Online Prediction](#online-prediction) for this workflow, or
-[Analyze Your Own Signals](#analyze-your-own-signals) for localization.
-To record measurements from a model, use [Collect ETOCs](#collect-etocs-from-your-transformer).
+For measurements you already have, start with [Analyze Your Own Signals](#analyze-your-own-signals).
 
 ## Installation
 
@@ -56,6 +44,14 @@ Include PyTorch and plotting for model capture and figures:
 ```bash
 python -m pip install -e ".[torch,plots]"
 ```
+
+To try the figure export on the eight recorded addition runs:
+
+```bash
+python examples/export_figures.py --task addition --output artifacts/addition
+```
+
+This produces three separate PDFs from bundled measurements without training.
 
 ## Try the Stability Workflow
 
@@ -146,7 +142,7 @@ The workflow is:
 
 1. Choose fixed probe inputs and an observation interval.
 2. Capture queries and keys before training and at each observation.
-3. Update the ETOCs and stability tracker at each observation.
+3. Record task metrics alongside the ETOCs at each observation.
 4. Call `localize_stable` to compare the current interval with your available
    Grokking reference. Save the history to inspect subsequent changes.
 
@@ -160,16 +156,16 @@ def extract_qk(model, inputs):
     return q, k
 
 
-def track_training(model, probe_inputs, train_step, total_steps, every=100):
+def track_training(model, probe_inputs, train_step, evaluate, total_steps, every=100):
     monitor = ETOCMonitor(lag=every)
 
     def observe(step):
         q, k = capture_qk(model, probe_inputs, extract_qk)
-        monitor.observe(step, q, k)
+        monitor.observe(step, q, k, metrics=evaluate())
 
     observe(0)
-    model.train()
     for step in range(1, total_steps + 1):
+        model.train()
         train_step()
         if step % every == 0:
             observe(step)
@@ -180,8 +176,12 @@ def track_training(model, probe_inputs, train_step, total_steps, every=100):
 
 Implement `train_step()` with your optimizer update and `extract_qk()` with
 your model's query/key interface. Place the fixed probe inputs on the model's
-device and let the extractor pass their tensor, tuple or dictionary structure
-to the model.
+device. Your `evaluate()` function measures the current model in evaluation
+mode without gradients and returns scalar `train_loss` and `test_loss`, plus
+`train_accuracy` and `test_accuracy` when available. Convert PyTorch values
+with `.item()`; accuracies are fractions
+in [0,1]. The monitor stores these metrics for plotting; ETOC fits and online
+warnings use only the query/key measurements.
 
 For a complete run, use your training budget and observation interval, then
 check the current interval:
@@ -190,7 +190,7 @@ check the current interval:
 import json
 
 monitor = track_training(
-    model, probe_inputs, train_step,
+    model, probe_inputs, train_step, evaluate,
     total_steps=training_budget, every=observation_interval,
 )
 result = monitor.localize_stable(grokking_time=6500)
@@ -351,24 +351,45 @@ python examples/train_modular.py --modulus 97 --tasks addition multiplication --
 The example evaluates stability windows 10, 20 and 30 over the requested
 training steps and saves the results to `artifacts/modular`.
 
-### Experiment Configuration and Figures
+## Export Figures
 
-For your own task, connect the model through `capture_qk` and `ETOCMonitor`,
-and record training/test losses with your evaluation code. Head count and
-head dimension come from the query/key arrays produced by your model.
+After recording losses with the monitor, export the run:
 
-| Capability | Current Interface |
+```python
+from grokking_etoc import export_figures
+
+paths = export_figures(monitor.to_trace(), "artifacts/figures")
+```
+
+| PDF | Contents |
 |---|---|
-| Custom task and Transformer | Supply the training loop, fixed probes and a query/key extractor. |
-| Head count and dimension | Set them when constructing your model; the monitor accepts its query/key shape. |
-| Multiple seeds and training steps | The modular example accepts `--seeds` and `--steps`. |
-| Saved experiment data | The modular example records losses, accuracies, ETOCs, query/key history and per-seed intervals. |
-| Basic PDF figure | `replay_trace.py --plot` draws one saved run's Accuracy, QK ETOC and KK ETOC. |
-| Paper-style Loss, ETOC and Horizon figures | A combined export workflow is not yet part of the library. |
+| `query_key.pdf` | Training/test loss above Query–Key ETOC, with change-time and Grokking references. |
+| `key_key.pdf` | Training/test loss above Key–Key ETOC, with the same reference convention. |
+| `horizon.pdf` | Both fitted change times as the available training history grows. |
 
-The supplied arithmetic model uses four heads with 32 dimensions per head.
-The [experiment workflow guide](docs/experiment_workflow.md) describes model
-configuration, saved outputs and the figure types available today.
+The Horizon plot refits each observed prefix using the same two-mean estimator
+as the monitor. Stable-interval decisions remain in the localization report.
+For the Grokking reference, the default uses three consecutive test accuracies
+of at least 90%, sampled 100 steps apart. Set `accuracy_cadence` to your
+measurement interval, or supply your task's reference through `grokking_times`.
+Without a reference or test accuracy, the figures omit the Grokking line.
+
+Pass several runs as a mapping to place them in one figure set:
+
+```python
+from grokking_etoc import load_trace
+
+runs = {
+    "Seed 0": load_trace("runs/seed0/monitor.json"),
+    "Seed 1": load_trace("runs/seed1/monitor.json"),
+}
+paths = export_figures(runs, "artifacts/figures", accuracy_cadence=100)
+```
+
+Each run keeps its own panels, with one shared legend above the figure.
+`load_trace` reads monitor JSON, metrics CSV or NPZ arrays. Existing paper
+records with `train_ce` and `test_ce` also work. The [figure guide](docs/experiment_workflow.md)
+shows the array format, reference settings and file-based commands.
 
 ## Online Prediction
 

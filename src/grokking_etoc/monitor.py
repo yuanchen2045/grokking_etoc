@@ -11,6 +11,7 @@ from .localization import locate_grokking
 from .stability import StableIntervalTracker
 from .stable_localization import _annotate_stable_intervals
 from .prediction import OnlineGrokkingPredictor, PredictionConfig
+from .traces import _validate_metrics, trace_from_records
 
 
 class SignalMonitor:
@@ -49,12 +50,18 @@ class SignalMonitor:
             for name in ("qk", "kk")
         }
 
-    def observe_signals(self, step, *, qk=None, kk=None):
+    def observe_signals(self, step, *, qk=None, kk=None, metrics=None):
+        """Record ETOCs with optional task metrics at this same training step.
+
+        Metrics contain train_loss, test_loss, train_accuracy or test_accuracy.
+        They are saved for plotting and never enter fits or online prediction.
+        """
+        metrics = _validate_metrics(metrics)
         if isinstance(step, bool) or not isinstance(step, numbers.Integral) or step < 0:
             raise ValueError("step must be a nonnegative integer")
         if self._records and step <= self._records[-1]["step"]:
             raise ValueError("steps must be strictly increasing")
-        row = {"step": int(step)}
+        row = {"step": int(step), **metrics}
         for name, value in (("qk", qk), ("kk", kk)):
             if value is None:
                 row[name] = None
@@ -127,12 +134,16 @@ class SignalMonitor:
         )
 
     def save(self, path):
-        """Save scalar history, settings and decisions as JSON."""
+        """Save scalar history, optional task metrics, settings and decisions."""
         path = Path(path)
         path.parent.mkdir(parents=True, exist_ok=True)
         payload = {"schema_version": 2, "records": self.records, "report": self.report()}
         path.write_text(json.dumps(payload, indent=2, allow_nan=False) + "\n", encoding="utf-8")
         return path
+
+    def to_trace(self):
+        """Return independent arrays for export_figures, with NaN for gaps."""
+        return trace_from_records(self._records)
 
     def localize_stable(self, *, grokking_time=None, test_accuracy=None,
                         accuracy_steps=None, accuracy_threshold=.9,
@@ -236,8 +247,10 @@ class ETOCMonitor(SignalMonitor):
         self._effective_theta = None
         self.last_diagnostics = None
 
-    def observe(self, step, q, k):
+    def observe(self, step, q, k, *, metrics=None):
+        """Measure attention and optionally record loss/accuracy from evaluation."""
         from .observables import temporal_qk, same_step_kk
+        metrics = _validate_metrics(metrics)
         if isinstance(step, bool) or not isinstance(step, numbers.Integral) or step < 0:
             raise ValueError("step must be a nonnegative integer")
         if self._previous is not None and step - self._previous[0] != self.lag:
@@ -269,7 +282,7 @@ class ETOCMonitor(SignalMonitor):
                              precision=self.precision)
         qvalue = float(qk["value"]) if qk is not None and qk["numeric_pass"] else None
         kvalue = float(kk["value"]) if kk["numeric_pass"] else None
-        super().observe_signals(step, qk=qvalue, kk=kvalue)
+        super().observe_signals(step, qk=qvalue, kk=kvalue, metrics=metrics)
         self._records[-1]["qk_status"] = ("disabled" if not self.track_response else
                                          "missing_previous_observation" if qk is None else
                                          "ok" if qk["numeric_pass"] else "numerically_unresolved")
