@@ -1,6 +1,6 @@
 """Train modular tasks and collect actual q/k, ETOCs and stable intervals.
 
-Example: python examples/train_modular.py --modulus 47 --tasks addition multiplication
+Example: python examples/train_modular.py --modulus 97 --tasks addition multiplication
 The training budget controls data collection, not the localization criterion.
 """
 from dataclasses import asdict
@@ -232,7 +232,7 @@ def run(task, seed, args):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--modulus',type=int,default=47)
+    parser.add_argument('--modulus',type=int,default=97)
     parser.add_argument('--tasks',nargs='+',choices=['addition','multiplication','copy'],default=['addition','multiplication'])
     parser.add_argument('--seeds',nargs='+',type=int,default=[0,1])
     parser.add_argument('--steps',type=int,default=20000)

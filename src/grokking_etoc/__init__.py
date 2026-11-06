@@ -10,7 +10,7 @@ from .stability import StabilityConfig, StableIntervalTracker
 from .stable_localization import locate_stable_grokking
 from .prediction import OnlineGrokkingPredictor, PredictionConfig
 
-__version__ = "0.1.0.dev5"
+__version__ = "0.1.0.dev6"
 __all__ = ["ChangePoint", "ETOCMonitor", "SignalMonitor", "capture_qk",
            "fit_change_point", "sustained_accuracy_time", "coherent_gram",
            "temporal_qk", "same_step_kk", "lift_qk", "make_key_pairs",

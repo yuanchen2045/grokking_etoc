@@ -9,15 +9,15 @@ from examples.train_modular import jsonable, RESUME_FIELDS, validate_resume_sett
 
 
 class ModularExampleTests(unittest.TestCase):
-    def test_mod47_domains_labels_and_model_output(self):
+    def test_mod97_domains_labels_and_model_output(self):
         for task in ['addition','multiplication']:
-            cfg = DemoConfig(task=task,p=47)
+            cfg = DemoConfig(task=task,p=97)
             data = build_data(cfg)
             x,y = data['tokens'],data['targets']
-            self.assertEqual(len(x),(46 if task=='multiplication' else 47)**2)
-            self.assertEqual(cfg.vocab_size,48)
-            self.assertTrue((x[:,2]==47).all())
-            target = (x[:,0]*x[:,1])%47-1 if task=='multiplication' else (x[:,0]+x[:,1])%47
+            self.assertEqual(len(x),(96 if task=='multiplication' else 97)**2)
+            self.assertEqual(cfg.vocab_size,98)
+            self.assertTrue((x[:,2]==97).all())
+            target = (x[:,0]*x[:,1])%97-1 if task=='multiplication' else (x[:,0]+x[:,1])%97
             np.testing.assert_array_equal(y,target)
             self.assertEqual(set(y),set(range(cfg.num_classes)))
             train = {tuple(row) for row in data['train_tokens']}
@@ -34,7 +34,7 @@ class ModularExampleTests(unittest.TestCase):
             self.assertEqual(tuple(k.shape),tuple(q.shape))
 
     def test_prime_validation_and_default_compatibility(self):
-        for p in [True,2,4,49,47.0]:
+        for p in [True,2,4,49,97.0]:
             with self.assertRaises(ValueError):
                 DemoConfig(p=p).validate()
         self.assertEqual(DemoConfig().p,113)

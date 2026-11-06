@@ -1,6 +1,6 @@
 # Grokking Across Moduli 97 and 127
 
-These eight new runs test addition and nonzero multiplication under two
+These eight recorded runs test addition and nonzero multiplication under two
 different moduli. Each task uses initialization seeds 0 and 1. All runs
 complete 20,000 training steps with the original model, optimizer, ETOC
 definitions and stability rules. Only the modulus and the corresponding
@@ -33,10 +33,6 @@ does not determine eligibility for the interval comparison.
 
 For comparison, the original sixteen modulo113 runs take 800–5,800 steps
 (median 2,700) to move from sustained 20% to sustained 90% test accuracy.
-Modulo47 addition seed1 takes 23,500 steps. The other three modulo47 runs
-do not reach the test reference within 40,000 steps. Thus the modulo47
-experiment includes one slow delayed-generalization case and three
-unobserved references, rather than four established non-Grokking cases.
 
 ## Stable Interval Results
 

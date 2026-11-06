@@ -345,11 +345,30 @@ and interval reports, use the modular training example. Add `--device cpu`
 if you want to run it on the CPU:
 
 ```bash
-python examples/train_modular.py --modulus 47 --tasks addition multiplication --seeds 0 1 --steps 20000
+python examples/train_modular.py --modulus 97 --tasks addition multiplication --seeds 0 1 --steps 20000
 ```
 
 The example evaluates stability windows 10, 20 and 30 over the requested
 training steps and saves the results to `artifacts/modular`.
+
+### Experiment Configuration and Figures
+
+For your own task, connect the model through `capture_qk` and `ETOCMonitor`,
+and record training/test losses with your evaluation code. Head count and
+head dimension come from the query/key arrays produced by your model.
+
+| Capability | Current Interface |
+|---|---|
+| Custom task and Transformer | Supply the training loop, fixed probes and a query/key extractor. |
+| Head count and dimension | Set them when constructing your model; the monitor accepts its query/key shape. |
+| Multiple seeds and training steps | The modular example accepts `--seeds` and `--steps`. |
+| Saved experiment data | The modular example records losses, accuracies, ETOCs, query/key history and per-seed intervals. |
+| Basic PDF figure | `replay_trace.py --plot` draws one saved run's Accuracy, QK ETOC and KK ETOC. |
+| Paper-style Loss, ETOC and Horizon figures | A combined export workflow is not yet part of the library. |
+
+The supplied arithmetic model uses four heads with 32 dimensions per head.
+The [experiment workflow guide](docs/experiment_workflow.md) describes model
+configuration, saved outputs and the figure types available today.
 
 ## Online Prediction
 
@@ -400,7 +419,7 @@ Evaluation on recorded runs separates development from validation. The
 selected configuration produces no warnings on eight copy controls and
 detects 4/8 original validation events and 6/8 modulo97/127 events within
 2,000 steps. The predeclared 5,000-step comparison gives 7/8 and 8/8,
-respectively. See the [complete trial archive](docs/online_prediction_burnin.md)
+respectively. See the [benchmark report](docs/online_prediction_burnin.md)
 for per-run outcomes and comparisons with elapsed-time baselines.
 
 ## Limitations

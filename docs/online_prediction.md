@@ -197,8 +197,8 @@ All eight copy controls remain silent, including four development and four
 validation runs. The 5,000-step column is the predeclared horizon comparison;
 the default remains 2,000 at the recorded cadence. These results replay
 existing measurements in order. The
-[complete experiment report](online_prediction_burnin.md) preserves all
-exploratory settings, per-run outcomes and elapsed-time baselines.
+[benchmark report](online_prediction_burnin.md) records the evaluated task
+set, per-run outcomes and elapsed-time baselines.
 
 ## Relation to Localization
 
