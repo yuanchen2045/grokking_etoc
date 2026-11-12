@@ -79,6 +79,26 @@ print(result['current'])
 print(result['status'])
 ```
 
+Align `steps`, `kk_signal`, and `qk_signal` on one observation axis, using
+`None` or `NaN` for missing ETOCs. Alternatively, supply test accuracy to
+derive the reference from three consecutive observations at or above 90%:
+
+```python
+result = locate_stable_grokking(
+    steps, kk_signal, qk_signal,
+    test_accuracy=test_accuracy,
+    accuracy_threshold=0.90,
+    accuracy_count=3,
+    accuracy_cadence=100,
+)
+```
+
+Use accuracies in [0,1]. If accuracy follows a different schedule, provide
+`accuracy_steps` and its `accuracy_cadence`. The third qualifying observation
+confirms the reference, whose timestamp is the first of the three. Choose
+the reference according to your task's definition of Grokking. The
+[output guide](library_output.md) explains interval bounds and report statuses.
+
 For live collection, call `monitor.localize_stable(...)` after an observation.
 The monitor updates its tracker incrementally when `observe` or
 `observe_signals` receives data. The batch function replays a recorded history;

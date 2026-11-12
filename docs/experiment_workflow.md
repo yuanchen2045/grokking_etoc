@@ -25,7 +25,7 @@ Convert PyTorch values with `.item()` and express accuracies as fractions in
 [0,1]. Metrics do not enter the ETOC fits, stability
 tracker or online warning rule.
 
-The [training-loop example](../README.md#collect-etocs-from-your-transformer)
+The [training-loop example](model_integration.md)
 shows how to capture query/key arrays with shape `[probe, head, token, head_dim]`.
 Keep probe identities and their order fixed across observations. Head count
 and dimension come from the model's arrays, so they need no second configuration

@@ -5,13 +5,15 @@ events within 2,000 steps and stays silent on all four validation copy
 controls. The modulo97/127 transfer result is 6/8 correct warnings.
 Validation precision is 50%; transfer precision is 75%.
 
-This report covers the current 32-run benchmark: sixteen modulo113
+This report covers the original 32-run benchmark: sixteen modulo113
 addition/multiplication runs (seeds 0–7), eight copy controls (seeds 0–7),
 and eight modulo97/127 addition/multiplication runs (seeds 0–1 per task).
 It summarizes the retained records using settings selected in the earlier
 recorded-trace study; it does not reproduce that study's full population.
 The same previously inspected traces supply this benchmark, so the reported
 validation is a within-dataset comparison of frozen settings.
+The [current evaluation](online_prediction.md#recorded-results) extends the
+record to 44 runs and retains the same default configuration.
 
 ## Rule and Timing
 

@@ -1,4 +1,4 @@
-"""Naive online Grokking forecasts from the current step and KK alone."""
+"""Online Grokking forecasts from rapid changes in KK measurements."""
 from dataclasses import dataclass
 
 from .experimental.kk_warning import BurnInKKWarning, WarningConfig, integer
@@ -10,6 +10,10 @@ class PredictionConfig:
 
     Burn-in counts cadence intervals from the first supplied step. Retained
     observations then satisfy ``warmup`` and ``persistence`` independently.
+    A least-squares line over the last ``width`` values gives slope ``b``
+    per observation. The score is ``abs(b) * (width - 1) / 0.5``; increases
+    and decreases both qualify. The default requires two consecutive eligible scores
+    at least 0.05 after ten retained observations.
     ``horizon`` counts cadence intervals after actual warning issuance.
     """
 
@@ -40,6 +44,7 @@ class OnlineGrokkingPredictor:
     and gaps in the frozen cadence restart the retained detector's warmup.
     Invalid inputs raise before advancing state. The first positive step gap
     fixes cadence; no accuracy, QK, or fitted change time enters this rule.
+    There is no early-rise requirement or change-time stabilization gate.
 
     ``report()`` and ``update()`` return detached JSON-safe snapshots with the
     backend scores, configuration, burn-in metadata, and immutable ``warning``.
