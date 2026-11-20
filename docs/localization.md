@@ -13,7 +13,9 @@ the original estimator chooses the earliest split.
 
 Given an independent Grokking time Tg, test the strict relation:
 
-    T_sc_KK(T) < Tg < T_sc_QK(T)
+$$
+T^{\mathrm{KK}}(T) < T_g < T^{\mathrm{QK}}(T)
+$$
 
 No accuracy values select either split. No additional gain, sign, rise,
 stability, or boundary gate filters the original fits. The horizon T is an

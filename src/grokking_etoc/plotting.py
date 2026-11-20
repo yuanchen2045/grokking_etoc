@@ -254,9 +254,9 @@ def _horizon_figure(runs, *, columns):
                          fontweight='normal', loc='center', pad=10)
         _style_axes(ax, multi=multi)
     handles = [Line2D([], [], color=_QK_CHANGE, lw=2.5,
-                      label=r'Query-Key $T_{\mathrm{sc}}^{\mathrm{QK}}$'),
+                      label=r'Query-Key $T^{\mathrm{QK}}$'),
                Line2D([], [], color=_KK_CHANGE, lw=3.7,
-                      label=r'Key-Key $T_{\mathrm{sc}}^{\mathrm{KK}}$')]
+                      label=r'Key-Key $T^{\mathrm{KK}}$')]
     if any(reference is not None for _, _, reference, _ in runs):
         handles.append(Line2D([], [], color=_REFERENCE, ls='--', lw=1.6, label=r'$T_g$'))
     _shared_legend(fig, handles, fontsize=18 if multi else 14)
