@@ -19,7 +19,12 @@ from torch import nn
 from torch.nn import functional as F
 
 from examples.demo_model import DemoConfig, OneLayerTransformer, build_data, fixed_probe_tokens
-from examples.train_demo import observe_probe
+from grokking_etoc import capture_qk
+
+
+def observe_probe(monitor, model, probe_tensor, step):
+    q, k = capture_qk(model, probe_tensor, lambda net, inputs: net(inputs)[1:])
+    monitor.observe(step, q, k)
 
 
 WORKSPACE = Path(__file__).resolve().parents[2]

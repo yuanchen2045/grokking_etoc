@@ -267,7 +267,7 @@ def _horizon_figure(runs, *, columns):
 
 def export_figures(traces, output_dir, *, min_segment=10, grokking_times=None,
                    accuracy_threshold=.9, accuracy_count=3, accuracy_cadence=100,
-                   columns=4, loss_scale='auto', png=False):
+                   columns=4, loss_scale='auto', png=False, curve_horizon=None):
     """Export query_key.pdf, key_key.pdf, and horizon.pdf from recorded traces.
 
     ``traces`` is one mapping with step/qk/kk/train_loss/test_loss arrays, or an
@@ -292,6 +292,8 @@ def export_figures(traces, output_dir, *, min_segment=10, grokking_times=None,
 
     At most four columns are used. The return value maps 'query_key', 'key_key',
     and 'horizon' to PDF Paths. ``png=True`` also writes matching PNG previews.
+    ``curve_horizon`` limits the loss/ETOC panels and their fitted change times;
+    the horizon figure still uses the complete recorded history.
     Matplotlib is imported on call, and its global style/fonts are unchanged.
     """
     if not isinstance(traces, Mapping) or not traces:
@@ -302,6 +304,8 @@ def export_figures(traces, output_dir, *, min_segment=10, grokking_times=None,
         raise ValueError("loss_scale must be 'auto', 'linear', or 'log'")
     if not isinstance(png, (bool, np.bool_)):
         raise ValueError('png must be a boolean')
+    if curve_horizon is not None:
+        curve_horizon = int(_steps([curve_horizon])[0])
     fit_change_point([], [], min_segment=min_segment)
     if (isinstance(accuracy_threshold, (bool, np.bool_))
             or not isinstance(accuracy_threshold, numbers.Real)):
@@ -331,13 +335,28 @@ def export_figures(traces, output_dir, *, min_segment=10, grokking_times=None,
                 raise ValueError(f'grokking time for {label!r} is outside the recorded step range')
         changes = _prefix_change_times(data, min_segment=min_segment)
         runs.append((label, data, reference, changes))
+    curve_runs = runs
+    if curve_horizon is not None:
+        curve_runs = []
+        for label, data, reference, changes in runs:
+            mask = data['step'] <= curve_horizon
+            if not np.any(mask):
+                raise ValueError('curve_horizon precedes the first recorded step')
+            cropped = {k: v[mask] if isinstance(v, np.ndarray) else v for k, v in data.items()}
+            fitted = {k: v[mask] for k, v in changes.items()}
+            if grokking_times is None:
+                reference = _confirmed_reference(cropped, threshold=accuracy_threshold,
+                                                 count=accuracy_count, cadence=accuracy_cadence)
+            elif reference is not None and reference > cropped['step'][-1]:
+                reference = None
+            curve_runs.append((label, cropped, reference, fitted))
     directory = Path(output_dir)
     import matplotlib.pyplot as plt
 
     figures = {}
     try:
-        figures['query_key'] = _loss_signal_figure(runs, 'qk', columns=columns)
-        figures['key_key'] = _loss_signal_figure(runs, 'kk', columns=columns)
+        figures['query_key'] = _loss_signal_figure(curve_runs, 'qk', columns=columns)
+        figures['key_key'] = _loss_signal_figure(curve_runs, 'kk', columns=columns)
         figures['horizon'] = _horizon_figure(runs, columns=columns)
         directory.mkdir(parents=True, exist_ok=True)
         paths = {name: directory / f'{name}.pdf' for name in figures}

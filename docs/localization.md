@@ -1,91 +1,100 @@
-# Grokking Interval Confirmation
+# Grokking Localization
 
-This guide documents the original fixed-horizon analysis. For the default
-workflow that confirms intervals as the estimates stabilize, see
-[Stable Localization](stable_localization.md). It requires no fixed horizon
-and preserves this same underlying two-mean estimator.
+The paper fits the Key–Key and Query–Key ETOC histories at a specified training
+horizon `T` and tests the strict bracket `T_KK(T) < T_g < T_QK(T)`. At 10,000
+steps it contains `T_g` in 15/16 arithmetic runs. The
+[experiment manifest](paper_experiments.md) specifies the cohort and result.
 
-At a selected training horizon T, fit the Key–Key and Query–Key ETOC histories
-separately. Each fit minimizes the sum of squared residuals around two segment
-means, with at least ten finite measurements per segment. The change time is
-the first training step in the right segment. Among numerically tied minima,
-the original estimator chooses the earliest split.
+## Fixed-Horizon Analysis
 
-Given an independent Grokking time Tg, test the strict relation:
+Each signal is fitted by two constant means. The split minimizes squared
+error with at least ten finite observations on each side; the earliest
+numerical tie wins. Its timestamp is the first sample in the right segment.
+All finite signal history through the horizon participates. Accuracy does
+not select the split, and no stability or amplitude gate filters it.
 
-$$
-T^{\mathrm{KK}}(T) < T_g < T^{\mathrm{QK}}(T)
-$$
+```python
+from grokking_etoc import locate_grokking
+from grokking_etoc.benchmarks import load_paper_runs
 
-No accuracy values select either split. No additional gain, sign, rise,
-stability, or boundary gate filters the original fits. The horizon T is an
-input to the analysis, not a time selected to maximize successful brackets.
+run = load_paper_runs()[0]
+result = locate_grokking(
+    run["step"], run["kk"], run["qk"],
+    horizon=10000, test_accuracy=run["test_accuracy"],
+    accuracy_threshold=0.90, accuracy_count=3, accuracy_cadence=100,
+)
+print(result["status"], result["interval"], result["grokking_time"])
+```
 
-## Reference Time
+For your own arrays, align `steps`, `kk`, and `qk` on one observation axis;
+use `None` or `NaN` for missing signals. Supply either `grokking_time` directly
+or `test_accuracy`. An independent accuracy schedule can use `accuracy_steps`
+and its `accuracy_cadence`. The default reference is the first of three
+consecutive accuracies at least 90%; all three must exist by the horizon.
+Thus an onset at 6,500 requires observations through 6,700 for confirmation.
 
-Supply `grokking_time` directly, or supply `test_accuracy`. The paper replay
-uses the first of three consecutive observations with test accuracy >= 0.9,
-sampled 100 steps apart. All three must be available by the horizon. Thus an
-onset at 6,500 requires observations through 6,700 for confirmation.
+`horizon` defaults to the last recorded ETOC step. A horizon beyond the
+available history is rejected. `observed_at` records the last included
+observation; it can be later than either estimated change time.
 
-The accuracy reference describes the time of generalization under this rule.
-Evidence that it represents grokking also requires the task's training/test
-delay. In particular, the copy-first control reaches training and test
-thresholds together. It should not receive a grokking label solely because
-its test accuracy crosses 90%.
+| Status | Meaning |
+|---|---|
+| `inside` | The two fits and reference exist and satisfy the strict bracket. |
+| `outside` | All three exist, but the bracket fails, including equal or reversed bounds. |
+| `unresolved` | A fit or the confirmed reference is unavailable. |
 
-## Reproduced Paper Results
+Without a reference, valid fits can still supply an ordered `interval` while
+membership remains unresolved. A copy control's early accuracy crossing is
+not itself evidence of Grokking. For an existing monitor, use
+`monitor.localize(horizon=10000, test_accuracy=accuracies)` with accuracy
+values aligned to its recorded steps.
 
-Run `python -m grokking_etoc.check_paper --horizon 10000` after installation.
-The bundled traces are original measurements, not regenerated training runs.
+## Stable-Interval API
 
-| Task | Seed | KK Time | Tg | QK Time | Inside |
-|---|---:|---:|---:|---:|---|
-| Addition | 0 | 2,600 | 2,700 | 3,400 | Yes |
-| Addition | 1 | 4,700 | 5,500 | 6,700 | Yes |
-| Addition | 2 | 3,300 | 3,900 | 4,600 | Yes |
-| Addition | 3 | 2,400 | 3,800 | 4,900 | Yes |
-| Addition | 4 | 2,700 | 1,900 | 2,500 | No |
-| Addition | 5 | 3,700 | 5,700 | 7,000 | Yes |
-| Addition | 6 | 4,600 | 6,500 | 8,300 | Yes |
-| Addition | 7 | 4,500 | 4,800 | 5,700 | Yes |
-| Multiplication | 0 | 3,400 | 3,700 | 4,400 | Yes |
-| Multiplication | 1 | 2,600 | 4,500 | 6,000 | Yes |
-| Multiplication | 2 | 2,500 | 3,200 | 4,400 | Yes |
-| Multiplication | 3 | 2,500 | 3,000 | 5,000 | Yes |
-| Multiplication | 4 | 2,700 | 3,200 | 3,400 | Yes |
-| Multiplication | 5 | 1,800 | 2,100 | 2,700 | Yes |
-| Multiplication | 6 | 3,600 | 4,700 | 6,100 | Yes |
-| Multiplication | 7 | 2,500 | 2,900 | 3,000 | Yes |
+`locate_stable_grokking` and `monitor.localize_stable` retain an optional
+incremental analysis. The paper's 15/16 fixed-horizon count does not use it.
 
-Total: **15/16**, with addition 7/8 and multiplication 8/8. Addition seed 4
-remains the original exception; the implementation does not drop it.
+```python
+from grokking_etoc import StabilityConfig, locate_stable_grokking
 
-At a 20,000-step horizon, the original full-history fits yield **10/16**
-(addition 4/8, multiplication 6/8). Some KK splits move to later changes.
-The command accepts `--horizon 20000` to reproduce that result separately.
+result = locate_stable_grokking(
+    steps, kk, qk,
+    config=StabilityConfig(window=20, tolerance_intervals=2),
+    grokking_time=observed_grokking_time,
+)
+print(result["first"], result["current"], result["status"])
+```
 
-## Returned Status
+The default confirms an interval after twenty consecutive observations with
+available signals and valid ordered fits, `KK < QK`. Across that window,
+each fitted time's range must be at most two sampling intervals. At cadence
+100 this is a 200-step tolerance across a 1,900-step window. The first two
+timestamps establish the cadence. Missing values or gaps reset persistence.
+No accuracy or reference time enters interval selection.
 
-- `inside`: all three times exist and satisfy the strict inequality.
-- `outside`: all three exist, but the strict inequality fails, including
-  equality and reversed KK/QK bounds.
-- `unresolved`: a change-time fit or the reference is unavailable.
+After confirmation, a range beyond tolerance, reversed bounds, invalid fits,
+or missing observations closes the episode. The range accumulates from the
+start of its qualifying window, so slow drift can close an episode. Another
+complete window is then required to confirm a new one.
 
-With no reference, the API still returns the fit diagnostics and an ordered
-candidate interval when available. It leaves interval membership unresolved.
-Future references and accuracy confirmations beyond the cutoff do not enter
-the comparison. A requested horizon beyond the available ETOC history raises
-an error rather than implying observations that do not exist.
+| Report field | Meaning |
+|---|---|
+| `first` | Earliest confirmed episode, with its original interval retained. |
+| `current` | Active episode with its latest accepted bounds, or `None`. |
+| `episodes` | All confirmations and closures. |
+| `at_confirmation` | Membership using only the reference available at confirmation. |
+| `status` | Membership of the current active interval with the reference available now. |
 
-## Separation from Prediction
+An episode's ordinary membership uses its original bounds and the reference
+available now; `current` can include later accepted bound revisions.
+`tolerance_steps` can replace the cadence-scaled tolerance. Batch replay's
+`until` argument limits the available prefix. The same accuracy arguments as
+`locate_grokking` can replace a supplied `grokking_time`.
 
-The two-mean fit can be recomputed as training proceeds. It nevertheless needs
-observations after its estimated split, so the split time is not the time of
-online detection. This module confirms interval membership at a stated
-horizon. It neither issues an early warning nor invokes the experimental
-prediction module.
+## Localization and Warning Times
 
-The earlier prototype requires explicit `enable_prediction=True`. Its results
-remain in the [historical evaluation](decision_evaluation.md). A new causal
-predictor and its false-alarm/lead-time evaluation form a separate task.
+A fitted split is an estimated earlier signal change. Its observation or
+stability-confirmation time records when the necessary evidence exists.
+Neither timestamp is automatically an advance warning. The
+[online predictor](online_prediction.md) separately records actual first
+warning issuance from the incoming KK history.

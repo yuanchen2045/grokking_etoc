@@ -1,21 +1,11 @@
-# Connect Your Transformer
+# Connect Your Model and Export Figures
 
-The model handles its own embedding. Text tokens, image patches, and continuous
-sequences use the same interface: return the actual queries and keys that
-enter attention scores, including positional transformations.
+Keep your model's embedding, task, and training loop. Return the actual
+queries and keys entering one attention layer, including positional
+transformations, as arrays shaped `[probe, head, token, head_dim]`. Keep probe
+identities/order, token positions, coordinates, and head correspondence fixed.
 
-Each array has shape `[probe, head, token, head_dim]`, where a probe is one fixed
-input example. Query and key arrays share these axes. Keep probe order, selected
-positions, coordinate order, and head correspondence fixed throughout training.
-
-The workflow is:
-
-1. Choose fixed probe inputs and an observation interval.
-2. Capture queries and keys before training and at each observation.
-3. Record task metrics alongside the ETOCs at each observation.
-4. Read `new_warning` to act when the online predictor first issues a forecast.
-5. Call `localize_stable` to compare the current interval with your available
-   Grokking reference. Save the history to inspect subsequent changes.
+## Collect Measurements
 
 ```python
 from grokking_etoc import ETOCMonitor, PredictionConfig, capture_qk
@@ -47,92 +37,113 @@ def track_training(model, probe_inputs, train_step, evaluate, total_steps, every
     return monitor
 ```
 
-Implement `train_step()` with your optimizer update and `extract_qk()` with
-your model's query/key interface. Place the fixed probe inputs on the model's
-device. Your `evaluate()` function measures the current model in evaluation
-mode without gradients and returns scalar `train_loss` and `test_loss`, plus
-`train_accuracy` and `test_accuracy` when available. Convert PyTorch values
-with `.item()`; accuracies are fractions
-in [0,1]. The monitor stores these metrics for plotting; ETOC fits and online
-warnings use only the query/key measurements.
+`train_step()` performs your optimizer update. Put probes on the model's
+device. `capture_qk` runs capture in evaluation mode without gradients and
+restores the model's previous training modes. `evaluate()` should likewise
+measure in evaluation mode without gradients. It returns scalar `train_loss`
+and `test_loss`, optionally `train_accuracy` and `test_accuracy` in [0,1].
+Convert tensor scalars with `.item()`; use `None` for missing values.
 
-For a complete run, use your training budget and observation interval, then
-compare the current interval with your independently observed Grokking time:
+Metrics supply plot curves and the independent accuracy reference. ETOC
+fits and warnings depend on the query/key measurements. The step-0 temporal
+QK increment is undefined and is recorded as missing.
 
-```python
-import json
+## Key Pairs and Dimensions
 
-monitor = track_training(
-    model, probe_inputs, train_step, evaluate,
-    total_steps=training_budget, every=observation_interval,
-)
-result = monitor.localize_stable(grokking_time=observed_grokking_time)
-
-with open("artifacts/localization.json", "w", encoding="utf-8") as handle:
-    json.dump(result, handle, indent=2, allow_nan=False)
-```
-
-Call `localize_stable()` on the returned monitor or after each observation
-in your training loop. It accepts the same reference arguments as
-[`locate_stable_grokking()`](stable_localization.md#use-the-library).
-Configure persistence when creating the monitor through
-`ETOCMonitor(stability_config=StabilityConfig(...))`.
-
-## Key Comparisons and Dimensions
-
-For continuous or context-dependent keys, the default measurement compares
-fixed pairs from different probes at matching token positions. It samples
-at most 4,096 unordered pairs, includes both directions in each head, and
-takes the pooled 90th percentile. Select positions through `kk_positions`
-or supply explicit endpoint pairs:
+The default KK measurement compares fixed endpoints from different probes
+at matching token positions. It samples at most 4,096 unordered pairs,
+includes both directions in each head, and takes the pooled 90th percentile.
+`kk_positions`, `max_key_pairs`, and `pair_seed` control this fixed selection.
+The default requires at least two probes. Explicit pairs can instead include
+within-sequence comparisons; an endpoint is `[probe_index, token_position]`:
 
 ```python
 monitor = ETOCMonitor(
     lag=100,
-    key_pairs=[
-        [[0, 0], [1, 0]],
-        [[0, 1], [1, 1]],
-    ],
+    key_pairs=[[[0, 0], [1, 0]], [[0, 1], [1, 1]]],
 )
 ```
 
-An endpoint is `[probe_index, token_position]`. The default needs two or more
-probes; explicit pairs also support within-sequence comparisons.
-`max_key_pairs` and `pair_seed` control the default sample.
-
-The paper instead compares one key per unique token at each selected
-position. This requires repeated occurrences of a token to yield the same
-key. To reproduce those comparisons, use:
+The paper uses one key per unique token at each operand position. Repeated
+occurrences of a token must yield the same key for this setting:
 
 ```python
 monitor = ETOCMonitor(
-    probe_tokens,
-    kk_mode="token_representatives",
-    kk_positions=(0, 1),
-    lag=100,
+    probe_tokens, kk_mode="token_representatives",
+    kk_positions=(0, 1), lag=100,
+    prediction_config=PredictionConfig(),
 )
 ```
 
-For any positive head count, the monitor handles an odd `head_dim` by appending
-one zero coordinate to the diagnostic inputs while retaining
-`theta=sqrt(original_head_dim)`.
-For padded inputs, select positions valid in every probe or prepare a fixed
-valid selection in the extractor. `query_positions` and `key_positions`
-select the Query–Key projector mixtures; all positions enter by default.
+For any positive head count, an odd `head_dim` is supported by appending one
+zero coordinate to the diagnostic vectors while retaining
+`theta=sqrt(original_head_dim)`. For padded inputs, select positions valid in
+every probe or prepare a fixed valid selection in the extractor.
+`query_positions` and `key_positions` select the QK projector mixtures; all
+positions enter by default. The [method guide](method.md) defines each choice.
 
-## Integration Examples
+## Localize and Save
 
-Run the short arithmetic example to check model capture and measurement:
+```python
+result = monitor.localize(grokking_time=observed_grokking_time)
+stable = monitor.localize_stable(grokking_time=observed_grokking_time)
+```
+
+The first method applies the paper's full-history fits at the selected
+horizon. The second reads the optional stable-interval tracker. Both return
+`inside`, `outside`, or `unresolved` membership relative to the supplied
+reference. See [localization](localization.md) for reference availability,
+accuracy-derived references, and existing-array interfaces.
+
+## Export Figures
+
+```python
+from grokking_etoc import export_figures, load_trace
+
+paths = export_figures(monitor.to_trace(), "artifacts/figures")
+trace = load_trace("artifacts/monitor.json")
+paths = export_figures(trace, "artifacts/saved_figures", png=True)
+```
+
+| File | Contents |
+|---|---|
+| `query_key.pdf` | Training/test loss above Query–Key ETOC. |
+| `key_key.pdf` | Training/test loss above Key–Key ETOC. |
+| `horizon.pdf` | Both fitted change times across increasing history prefixes. |
+
+By default, `export_figures` uses the complete supplied trace range for all
+panels. `curve_horizon=10000` restricts the loss/ETOC panels and their fitted
+change markers to 10,000 steps while retaining all available prefixes in
+`horizon.pdf`:
+
+```python
+paths = export_figures(trace, "artifacts/paper_layout", curve_horizon=10000)
+```
+
+Pass a mapping such as `{"Seed 0": trace0, "Seed 1": trace1}` for multiple
+panels. Each run keeps its own measurements; seeds are neither averaged nor
+interpolated. `png=True` adds previews. Reusing an output directory replaces
+the three named files. The return mapping contains PDF paths.
+
+The default reference is the first of three consecutive test accuracies at
+least 90%, with `accuracy_cadence=100`. Change the cadence to match your data.
+A scalar `grokking_times=observed_time` supplies a single trace's reference;
+a group accepts a label-to-time mapping. Traces without test accuracy have
+no reference unless one is supplied. These references do not select ETOC fits.
+
+`load_trace` accepts aligned NPZ/CSV fields or monitor JSON with `records`.
+An in-memory trace needs `step`, `kk`, `qk`, `train_loss`, and `test_loss`;
+`train_ce`/`test_ce` are accepted aliases. Accuracy is optional. Steps are
+strictly increasing nonnegative integers; `None`/`NaN` leaves gaps.
+`loss_scale="auto"` uses log axes only for positive finite losses.
 
 ```bash
-python examples/train_demo.py --steps 2 --output artifacts/demo.json
+python examples/export_figures.py artifacts/monitor.json --output artifacts/figures
+python examples/export_figures.py --task addition --output artifacts/addition
 ```
 
-This performs two CPU updates and records ETOCs. It is an interface check,
-not a run long enough to demonstrate Grokking or issue a forecast. The
-complete loop above shows where to enable online prediction in your own code.
-
-For continuous inputs, odd dimensions, or full experiment reproduction, see
-the [example index](examples.md). The [prediction guide](online_prediction.md)
-explains the warning rule, and the [figure guide](experiment_workflow.md)
-exports the recorded losses and ETOCs.
+The task option loads all eight localization seeds and defaults to the
+paper's 10,000-step loss/ETOC panels and 20,000-step horizon refits;
+`multiplication` and `copy` work the same way. Custom files retain their
+complete range unless `--curve-horizon` is supplied. See the
+[manifest](paper_experiments.md) for training and saved-data reproduction.

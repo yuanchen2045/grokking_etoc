@@ -64,6 +64,19 @@ class FigureExportTests(unittest.TestCase):
         result = subprocess.run([sys.executable, '-c', code], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_paper_curve_cutoff_keeps_complete_horizon_history(self):
+        from grokking_etoc.benchmarks import load_paper_runs
+        trace = next(r for r in load_paper_runs() if r['task'] == 'addition' and r['seed'] == 6)
+        _, figures = self.capture(trace, curve_horizon=10000)
+        for name, family in (('query_key', 'qk'), ('key_key', 'kk')):
+            loss, signal = figures[name].axes
+            self.assertEqual(loss.lines[0].get_xdata()[-1], 10000)
+            fitted = fit_change_point(trace['step'], trace[family], observed_at=10000).time
+            self.assertEqual(signal.lines[1].get_xdata()[0], fitted)
+        self.assertEqual(figures['horizon'].axes[0].lines[0].get_xdata()[-1], 20000)
+        for cutoff in (-1, True, .5, float('nan')):
+            self.assert_no_export(trace, curve_horizon=cutoff)
+
     def test_measured_eight_seed_labels_fit_inside_canvas(self):
         from grokking_etoc.benchmarks import load_paper_runs
         runs = {f"Seed {run['seed']}": run for run in load_paper_runs()

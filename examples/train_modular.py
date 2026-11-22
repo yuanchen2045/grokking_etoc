@@ -1,6 +1,6 @@
 """Train modular tasks and collect actual q/k, ETOCs and stable intervals.
 
-Example: python examples/train_modular.py --modulus 97 --tasks addition multiplication
+Example: python examples/train_modular.py --tasks addition
 The training budget controls data collection, not the localization criterion.
 """
 from dataclasses import asdict
@@ -236,12 +236,12 @@ def run(task, seed, args):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--modulus',type=int,default=97)
-    parser.add_argument('--tasks',nargs='+',choices=['addition','multiplication','copy'],default=['addition','multiplication'])
-    parser.add_argument('--seeds',nargs='+',type=int,default=[0,1])
+    parser.add_argument('--modulus',type=int,default=113)
+    parser.add_argument('--tasks',nargs='+',choices=['addition','multiplication','copy'],default=['addition','multiplication','copy'])
+    parser.add_argument('--seeds',nargs='+',type=int,default=list(range(8)))
     parser.add_argument('--steps',type=int,default=20000)
     parser.add_argument('--every',type=int,default=100)
-    parser.add_argument('--windows',nargs='+',type=int,default=[10,20,30])
+    parser.add_argument('--windows',nargs='+',type=int,default=[20])
     parser.add_argument('--device',default='cuda')
     parser.add_argument('--output',type=Path,default=Path('artifacts/modular'))
     parser.add_argument('--resume-parent',type=Path,help='Read completed runs/checkpoints from this directory')

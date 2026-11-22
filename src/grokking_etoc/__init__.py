@@ -12,7 +12,7 @@ from .prediction import OnlineGrokkingPredictor, PredictionConfig
 from .traces import load_trace
 from .plotting import export_figures
 
-__version__ = "0.1.0.dev7"
+__version__ = "0.1.0.dev8"
 __all__ = ["ChangePoint", "ETOCMonitor", "SignalMonitor", "capture_qk",
            "fit_change_point", "sustained_accuracy_time", "coherent_gram",
            "temporal_qk", "same_step_kk", "lift_qk", "make_key_pairs",

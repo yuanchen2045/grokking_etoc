@@ -1,7 +1,6 @@
-"""Opt-in research tools, separate from stable localization.
+"""KK warning implementations; the paper uses the public PredictionConfig defaults.
 
-KK change warnings do not yet establish reliable Grokking prediction.
-See docs/online_prediction_trial.md for the evaluated outcomes.
+See docs/online_prediction.md for the streaming rule and paper evaluation.
 """
 from .kk_warning import BurnInKKWarning, OnlineKKWarning, WarningConfig
 

@@ -1,0 +1,393 @@
+{
+  "schema_version": 1,
+  "paper_sha256": "75f6236f9f3bbc61d0c30e06c8ca0595223c5d01ef9304791f98a1dfe588024e",
+  "distinct_runs": 44,
+  "modulus": 113,
+  "cohorts": {
+    "localization": {
+      "runs": 24,
+      "tasks": {
+        "addition": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "multiplication": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "copy": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ]
+      },
+      "archives": [
+        "paper_benchmark.npz",
+        "paper_copy.npz"
+      ],
+      "curve_horizon": 10000,
+      "prefix_horizon": 20000
+    },
+    "online_prediction": {
+      "runs": 20,
+      "tasks": {
+        "addition": [
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19
+        ],
+        "multiplication": [
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19
+        ],
+        "copy": [
+          12,
+          13,
+          14,
+          15
+        ]
+      },
+      "archives": [
+        "paper_prediction.npz"
+      ],
+      "horizon": 20000
+    }
+  },
+  "cadence_steps": 100,
+  "reference_rule": {
+    "accuracy_threshold": 0.9,
+    "consecutive_observations": 3,
+    "timestamp": "first observation in the qualifying three-point sequence"
+  },
+  "change_time_rule": {
+    "min_segment": 10,
+    "fit": "unweighted two-mean squared error"
+  },
+  "prediction_rule": {
+    "algorithm": "kk_slope_burnin_v1",
+    "burn_in_intervals": 10,
+    "warmup_observations": 10,
+    "width": 5,
+    "threshold": 0.05,
+    "absolute_fitted_change": 0.025,
+    "persistence": 2,
+    "horizon_intervals": 20,
+    "first_eligible_step": 1900,
+    "earliest_warning_step": 2000
+  },
+  "architecture": {
+    "d_model": 128,
+    "n_heads": 4,
+    "d_head": 32,
+    "d_mlp": 512,
+    "train_fraction": 0.3,
+    "optimizer": {
+      "name": "AdamW",
+      "lr": 0.001,
+      "betas": [
+        0.9,
+        0.98
+      ],
+      "eps": 1e-08,
+      "weight_decay": 1.0,
+      "foreach": false,
+      "fused": false,
+      "full_batch": true,
+      "scheduler": null
+    }
+  },
+  "measurement": {
+    "probe_examples": 64,
+    "probe_seed": 2026,
+    "qk_lag_steps": 100,
+    "kk_aggregation": "90th percentile"
+  },
+  "fixtures": {
+    "paper_copy.npz": {
+      "sha256": "52b30039330e920d715ca8cbeba523187397d8d802b6fa6d521ac5c454d53ee4",
+      "size_bytes": 50402,
+      "runs": 8,
+      "records_per_run": 201,
+      "run_order": [
+        {
+          "task": "copy",
+          "seed": 0
+        },
+        {
+          "task": "copy",
+          "seed": 1
+        },
+        {
+          "task": "copy",
+          "seed": 2
+        },
+        {
+          "task": "copy",
+          "seed": 3
+        },
+        {
+          "task": "copy",
+          "seed": 4
+        },
+        {
+          "task": "copy",
+          "seed": 5
+        },
+        {
+          "task": "copy",
+          "seed": 6
+        },
+        {
+          "task": "copy",
+          "seed": 7
+        }
+      ],
+      "source_sha256": {
+        "analysis/learning_curves.csv": "2244cf6ad41b4b533a92f52d84d0b3dd9b7244a86c004cb8680b8ec80f70ac79",
+        "observables/merged_curves.csv": "cc3a50d0b9963e46271686f2ac2dbff769fbbff4253a8095b8f8ba8233150fad"
+      }
+    },
+    "paper_prediction.npz": {
+      "sha256": "741fd0b639983fcdb8fdbe8fac4cf4870d476acc0a285874f91974e063714d16",
+      "size_bytes": 126227,
+      "runs": 20,
+      "records_per_run": 201,
+      "run_order": [
+        {
+          "task": "addition",
+          "seed": 12
+        },
+        {
+          "task": "addition",
+          "seed": 13
+        },
+        {
+          "task": "addition",
+          "seed": 14
+        },
+        {
+          "task": "addition",
+          "seed": 15
+        },
+        {
+          "task": "addition",
+          "seed": 16
+        },
+        {
+          "task": "addition",
+          "seed": 17
+        },
+        {
+          "task": "addition",
+          "seed": 18
+        },
+        {
+          "task": "addition",
+          "seed": 19
+        },
+        {
+          "task": "multiplication",
+          "seed": 12
+        },
+        {
+          "task": "multiplication",
+          "seed": 13
+        },
+        {
+          "task": "multiplication",
+          "seed": 14
+        },
+        {
+          "task": "multiplication",
+          "seed": 15
+        },
+        {
+          "task": "multiplication",
+          "seed": 16
+        },
+        {
+          "task": "multiplication",
+          "seed": 17
+        },
+        {
+          "task": "multiplication",
+          "seed": 18
+        },
+        {
+          "task": "multiplication",
+          "seed": 19
+        },
+        {
+          "task": "copy",
+          "seed": 12
+        },
+        {
+          "task": "copy",
+          "seed": 13
+        },
+        {
+          "task": "copy",
+          "seed": 14
+        },
+        {
+          "task": "copy",
+          "seed": 15
+        }
+      ],
+      "source_runs": [
+        {
+          "task": "addition",
+          "seed": 12,
+          "metrics_sha256": "9f4eae51f68555ec255f271ea2e9809490b1c03013a6e5ffd54102f9ba5126d3",
+          "config_sha256": "71d2bbf20969f064722e0b3071b2110e6f2ac1c5ae0b83e8c707218f0b282534"
+        },
+        {
+          "task": "addition",
+          "seed": 13,
+          "metrics_sha256": "363332a1bd01966408f4639a2a700f3b42cb5845cb4f28836b2c5fbad54d036b",
+          "config_sha256": "87557ffd6924bb322384b859068e8f2460f0446d7477570bc1c4e83ffca6e455"
+        },
+        {
+          "task": "addition",
+          "seed": 14,
+          "metrics_sha256": "099cc0e2ff2ed72ae1a9c2f84ef305fe1efb6fa2dfe52b6332889b17f8e958b1",
+          "config_sha256": "e87cd9e8c8e0aa0b73d441919ebd4ced67fab3893fe35b055401f64c88180f72"
+        },
+        {
+          "task": "addition",
+          "seed": 15,
+          "metrics_sha256": "83375a11a15f4630ca63df78ca5d7408abf0509af7d97294d9aeb2b85574e08b",
+          "config_sha256": "85326d40912d7724baa7f65894a77ac92ed43b4cb015646c030c17e9c11cad28"
+        },
+        {
+          "task": "addition",
+          "seed": 16,
+          "metrics_sha256": "fea00dfd6568cfcb657e999b4c8d88b0d6e24126b316cdcc4467945de1cc58f5",
+          "config_sha256": "e3c0d3a0208723c983505f6aac8f325fef1a9f9131eb31cd9951aa48285193da"
+        },
+        {
+          "task": "addition",
+          "seed": 17,
+          "metrics_sha256": "c9df88cf000e03438d97253c77bc4ef51d86d8ecf767449763668d9f08d1af88",
+          "config_sha256": "f9453a45f3a0f41b1f2552975edc89991cf5fcccf906534603be810b24e69e79"
+        },
+        {
+          "task": "addition",
+          "seed": 18,
+          "metrics_sha256": "5c013a1650bb3a09a2499e63e60a1d1f4b8d151e7ecd2ac8f3b7f34ded0618af",
+          "config_sha256": "fc59ad2c2c33d6516645fa70783f47d5a29c3ed03b399385ad4d1beacec8fa21"
+        },
+        {
+          "task": "addition",
+          "seed": 19,
+          "metrics_sha256": "77acd60a05a14d448f76ba9ed7f2091c8e14f316c8f94595d1f26c51c8701788",
+          "config_sha256": "d14b2477c3636f9f952d58947139bb373edd509bd9985863151881381c3778ff"
+        },
+        {
+          "task": "multiplication",
+          "seed": 12,
+          "metrics_sha256": "d149f8a7e796aee5fc6ef045bb1388bb89349e0f8b0587179302aa56e30d9050",
+          "config_sha256": "2cf3ef2a7d4dd3ae0068a4a27af2f9abd0b12b3d122e7a8b7c6941911aedc32e"
+        },
+        {
+          "task": "multiplication",
+          "seed": 13,
+          "metrics_sha256": "d8b28c40014bb28bd0813b2a3971ca382b03596ac94484ec7543d0b2e3ccefda",
+          "config_sha256": "d5ac40c26c5efb9a4112fa5027d4ad4999892e5bc07ce3c516ab7cbaf6f48955"
+        },
+        {
+          "task": "multiplication",
+          "seed": 14,
+          "metrics_sha256": "3841cda53bf0ce4c56111a222a985c4dd37167091cf3d5858a4e50b5cd973be2",
+          "config_sha256": "b46572a0672b285a62aef6a715d3212514d6e84577f23e4d6d03f5eade1201f5"
+        },
+        {
+          "task": "multiplication",
+          "seed": 15,
+          "metrics_sha256": "892cbf04fee12275eec9df7f971118e523b08688f47837b332bdeadd1e345fba",
+          "config_sha256": "8f8ad93c51c6d00f08bf7392f4ca38842f0cd4af330f689b4315772cfb5aaf9f"
+        },
+        {
+          "task": "multiplication",
+          "seed": 16,
+          "metrics_sha256": "6739c2417ae4ba5c1e8b629811e06bdff9b84c969194b09d423ac40fd44d8371",
+          "config_sha256": "8472173594bbdceaae87c263b43bab83f23ffb11cd7d0ad5cb44f652783663ce"
+        },
+        {
+          "task": "multiplication",
+          "seed": 17,
+          "metrics_sha256": "2a461c6e7000d989a7f8345389026b80e3b780c98ced39ec2143e6522d1a8657",
+          "config_sha256": "421cfea2bd4e70786c57f9529959f2e93b3681396133210c3328ebceec18e9a1"
+        },
+        {
+          "task": "multiplication",
+          "seed": 18,
+          "metrics_sha256": "bc5f3a0ec504715da88c27ebded6efdedec85535474a8168b654613a0e2ee908",
+          "config_sha256": "266981f209a141642e4f0d71b2b86ca3622472f72b0726ade7f5e0f47b2cc7f7"
+        },
+        {
+          "task": "multiplication",
+          "seed": 19,
+          "metrics_sha256": "9ba4c68a46c7f3cd621643911b039a630b92997ba5d53578e5624d8aa76db811",
+          "config_sha256": "bb7b827bb21bf79fae02eb0b8a8323a3abccac76a46df5e35826855370ad8174"
+        },
+        {
+          "task": "copy",
+          "seed": 12,
+          "metrics_sha256": "f651c869bab1685371aaa92348d669f522d2e30977fa28910c75128940ecd897",
+          "config_sha256": "7612a44adeec3782e0f2160797505e8dddcbd82dd93a05da862f7b7b2c1fe4d3"
+        },
+        {
+          "task": "copy",
+          "seed": 13,
+          "metrics_sha256": "7d3942938ddcfa3b09612f197f333d00238f0ef0f3d0fe056d9ff6bdc5f7d88e",
+          "config_sha256": "6c8788975cee627db9a2c05344798476d5e33af1376d51bd150cb903cdc87373"
+        },
+        {
+          "task": "copy",
+          "seed": 14,
+          "metrics_sha256": "4caf0744f27c1f4af6d70faced41f6c1d79b5159a0fc8b9f68683c7cc2f74120",
+          "config_sha256": "4f96282ce7fb27a5b75c0815388a8bf1abe36a9b18af2ddf205180493cd332af"
+        },
+        {
+          "task": "copy",
+          "seed": 15,
+          "metrics_sha256": "c61dc2cc1d290641022bf69e82f5ae6603030a5869b3d3dad0f3eb3d28b67817",
+          "config_sha256": "06fa51cbf287482664a7e8a2b6cfa05c7be62b13e7c7f1f8249f45eb460b9bb0"
+        }
+      ],
+      "expected_results_sha256": "db69f753c2a66de11eee9f17d475995440c5056208b3cb5013b20eae1843fb92",
+      "qk_note": "QK is not measured in the four online copy controls and is stored as NaN."
+    }
+  },
+  "arithmetic_provenance": "paper_benchmark_provenance.json",
+  "compatibility_fixtures": "The three seed6 NPZ files are subsets of the localization cohort, not additional runs."
+}

@@ -9,7 +9,6 @@ from pathlib import Path
 
 from grokking_etoc import export_figures, load_trace
 from grokking_etoc.benchmarks import load_paper_runs
-from grokking_etoc.datasets import load_example
 
 
 def main(argv=None):
@@ -20,6 +19,8 @@ def main(argv=None):
     parser.add_argument("--output", type=Path, default=Path("artifacts/figures"))
     parser.add_argument("--min-segment", type=int, default=10)
     parser.add_argument("--accuracy-cadence", type=int, default=100)
+    parser.add_argument("--curve-horizon", type=int,
+                        help="Loss/ETOC cutoff (paper tasks: 10000; input files: full history)")
     parser.add_argument("--png", action="store_true", help="Also save PNG previews")
     args = parser.parse_args(argv)
     if bool(args.files) == bool(args.task):
@@ -34,14 +35,13 @@ def main(argv=None):
         if len(labels) != len(set(labels)):
             parser.error("Panel titles repeat; provide distinct --labels")
         traces = {label: load_trace(path) for label, path in zip(labels, args.files)}
-    elif args.task == "copy":
-        traces = {"Seed 6": load_example("copy")}
     else:
-        traces = {f"Seed {run['seed']}": run for run in load_paper_runs()
+        traces = {f"Seed {run['seed']}": run for run in load_paper_runs(include_controls=True)
                   if run["task"] == args.task}
     paths = export_figures(
         traces, args.output, min_segment=args.min_segment,
         accuracy_cadence=args.accuracy_cadence, png=args.png,
+        curve_horizon=args.curve_horizon if args.curve_horizon is not None else (10000 if args.task else None),
     )
     for name, path in paths.items():
         print(f"{name}: {path.resolve()}")

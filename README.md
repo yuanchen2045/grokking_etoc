@@ -1,156 +1,96 @@
 # Grokking ETOC
 
-Grokking ETOC measures changes in one-layer Transformer attention. It locates
-Grokking using stable Key–Key and Query–Key ETOC change times, and provides
-online warnings from incoming Key–Key measurements.
+Grokking ETOC measures changes in Transformer query and key vectors. It
+reproduces the paper's change-time localization and online KK warning analyses,
+and lets you collect the same observables from your own model.
 
-Keep your task, model, and training loop. Start with one of these three workflows:
+## Install
 
-1. [Try recorded runs](#try-recorded-runs) to see localization and prediction outputs.
-2. [Connect your Transformer](#collect-etocs-from-your-transformer) to measure ETOCs during training.
-3. [Export figures](#export-figures) from your recorded measurements.
-
-## Installation
-
-Use Python 3.10 or later. From the repository root, install the library:
-
-```bash
-python -m pip install -e .
-```
-
-For model capture and PDF export, include PyTorch and plotting:
+Use Python 3.10 or later. From the repository root:
 
 ```bash
 python -m pip install -e ".[torch,plots]"
 ```
 
-## Try Recorded Runs
+Use `python -m pip install -e .` for scalar replay without model capture or plots.
 
-The package includes saved arithmetic and copy-task measurements. These
-examples use the saved data and require no model training.
+## Reproduce the Paper
 
-**Locate Grokking.** Check stable intervals across the sixteen arithmetic runs:
+The package contains **44 distinct modulo-113 runs**, collected for 20,000
+steps with measurements every 100 steps. Saved measurements require no training.
 
-```bash
-python -m grokking_etoc.check_stability
-```
+| Cohort | Addition seeds | Multiplication seeds | Copy seeds | Runs |
+|---|---|---|---|---:|
+| Localization and horizon figures | 0–7 | 0–7 | 0–7 | 24 |
+| Online prediction, Table 1 | 12–19 | 12–19 | 12–15 | 20 |
 
-The command writes a per-seed table and CSV/JSON reports under `artifacts/`.
-It asks whether the observed Grokking time lies between the stable KK and QK
-change times. Each report keeps the first confirmed interval and the current
-active interval. See the [output guide](docs/library_output.md) for an example.
-
-**Try online prediction.** Feed the saved addition KK signal to the predictor:
+Check the localization result and reproduce the online prediction table:
 
 ```bash
-python examples/predict_online.py --task addition
+python -m grokking_etoc.check_paper --horizon 10000
+python -m grokking_etoc.check_prediction --output artifacts/prediction
 ```
 
-The result records the first warning's `issued_at` and `expires_at`. At the
-recorded cadence, the proposed interval spans the next 2,000 steps. Use
-`--task multiplication` or `--task copy` to replay another task. The
-[prediction guide](docs/online_prediction.md) explains the rule and evaluation.
+The first command checks the strict KK–Grokking–QK bracket in **15/16**
+arithmetic runs at 10,000 steps. Table 1's frozen KK rule warns successfully in
+**13/16** new arithmetic runs within 2,000 steps before Grokking; copy controls
+produce **0/4** warnings. The prediction command saves per-run and summary
+CSV/JSON files. See the [experiment manifest](docs/paper_experiments.md) for
+settings, task-level results, provenance, and documented draft discrepancies.
 
-## Collect ETOCs from Your Transformer
+Export all eight seeds of a task, or replay one online prediction run:
+
+```bash
+python examples/export_figures.py --task addition --output artifacts/addition
+python examples/export_figures.py --task multiplication --output artifacts/multiplication
+python examples/export_figures.py --task copy --output artifacts/copy
+python examples/predict_online.py --task addition --seed 12
+```
+
+The exporter writes `query_key.pdf` and `key_key.pdf` through step 10,000,
+and `horizon.pdf` with refits through 20,000. The prediction example defaults
+to seed 12; arithmetic seeds 12–19 and copy seeds 12–15 are available. Its
+first warning uses the observed KK history, with no QK input or timing regressor.
+
+## Connect Your Model
 
 Choose fixed probe inputs. Implement `extract_qk(model, inputs)` to return
-the queries and keys that enter attention, each with shape
-`[probe, head, token, head_dim]`. Your model handles its input embedding.
-
-Create one monitor per training run, then call it at a fixed observation
-interval. This example records every 100 steps and enables online warnings:
+queries and keys entering attention, each shaped `[probe, head, token, head_dim]`.
+Your model supplies its own embedding and training loop.
 
 ```python
-from grokking_etoc import ETOCMonitor, PredictionConfig, capture_qk
+from grokking_etoc import ETOCMonitor, PredictionConfig, capture_qk, export_figures
 
 monitor = ETOCMonitor(lag=100, prediction_config=PredictionConfig())
 
-# At each observation in your training loop:
+# Observe before training (step 0), then every 100 optimizer steps:
 q, k = capture_qk(model, probe_inputs, extract_qk)
 state = monitor.observe(step, q, k, metrics=evaluate())
 if state["prediction"]["new_warning"]:
     print(state["prediction"]["warning"])
 
 monitor.save("artifacts/monitor.json")
-```
-
-Your `evaluate()` function returns scalar `train_loss` and `test_loss`, plus
-`train_accuracy` and `test_accuracy` when available. Accuracies are fractions
-in [0,1]. These metrics supply the plots and evaluation reference; ETOC
-measurements determine the change-time estimates and warnings.
-
-To inspect localization, call
-`monitor.localize_stable(grokking_time=observed_grokking_time)` with your task's
-reference. The result reports `inside`, `outside`, or `unresolved`.
-
-The [model integration guide](docs/model_integration.md) contains a complete
-training loop, query/key extraction, and dimension settings. If you already
-have KK/QK arrays, use the [signal interface](docs/stable_localization.md#use-the-library).
-
-## Export Figures
-
-Export the monitor's recorded losses and ETOCs into three separate PDFs:
-
-```python
-from grokking_etoc import export_figures
-
 paths = export_figures(monitor.to_trace(), "artifacts/figures")
 ```
 
-| File | Contents |
-|---|---|
-| `query_key.pdf` | Training/test loss and Query–Key ETOC |
-| `key_key.pdf` | Training/test loss and Key–Key ETOC |
-| `horizon.pdf` | Both fitted change times as training history grows |
+`evaluate()` returns scalar `train_loss` and `test_loss`, with optional
+`train_accuracy` and `test_accuracy` fractions in [0,1]. Metrics provide plot
+curves and an evaluation reference; they do not trigger warnings. The
+[model integration guide](docs/model_integration.md) covers a complete loop,
+the paper's token-representative KK setting, and saved-file export.
 
-To try the layout with the eight bundled addition runs:
+For scalar arrays, use [localization](docs/localization.md) or the
+[online predictor](docs/online_prediction.md). The [method guide](docs/method.md)
+defines the observables and numerical checks.
 
-```bash
-python examples/export_figures.py --task addition --output artifacts/addition
-```
+## Training and Development
 
-The [figure guide](docs/experiment_workflow.md) covers saved files, multiple
-seeds, and Grokking reference settings.
-
-## Method and Results
-
-Localization checks `KK change time < T_g < QK change time` after the two
-estimates satisfy the stability rule. Prediction instead issues a future
-interval using the recent absolute KK slope. A prediction hit requires
-`issued_at < T_g <= expires_at`.
-
-| Evaluation | Result | Details |
-|---|---|---|
-| Stable localization, original 16 runs | First interval contains `T_g` in 13/16; at least one interval contains it in 15/16 | [Stability rule and results](docs/stable_localization.md) |
-| Online prediction, 38 previously inspected runs | 20/28 event hits; 0/10 copy warnings | [Prediction results](docs/online_prediction.md#recorded-results) |
-| Online prediction, 6 additional runs | 2/4 event hits; 0/2 copy warnings | [Per-run record](docs/online_prediction_current_results.csv) |
-
-The prediction results use a 2,000-step horizon at a 100-step observation
-cadence. The [method guide](docs/method.md) defines the ETOC measurements.
-
-## Advanced Examples and Reproduction
-
-The [example index](docs/examples.md) covers short integration checks,
-continuous inputs, and full modular-task training. It also lists the commands
-for reproducing the paper's fixed-horizon and stability analyses.
-
-## Limitations
-
-The current framework and experiments focus on **one-layer Transformers**.
-The prediction evaluation uses recorded modular-arithmetic and copy tasks;
-its [evaluation guide](docs/online_prediction.md#limitations) describes the
-scope of those results.
-
-## Development
-
-Run the tests from the repository root:
+[Paper training commands](docs/paper_experiments.md#training-from-scratch) use
+`examples/train_modular.py` and the supplied one-layer architecture. Training
+is separate from the saved-data commands above.
 
 ```bash
 python -m unittest discover -s tests -v
 ```
 
-The [benchmark provenance](src/grokking_etoc/data/paper_benchmark_provenance.json)
-records the original sixteen traces and checksums.
-[CITATION.cff](CITATION.cff) provides the software citation. The public release
-needs the final paper citation, complete contributor attribution, and a
-software license.
+See [CITATION.cff](CITATION.cff) for the software citation.
