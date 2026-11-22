@@ -27,10 +27,8 @@ Finite Gram matrices evaluate these projector expressions without truncating
 an oscillator basis. For odd dimension, the monitor uses `L(x)=(x,0)` and
 retains the original `theta`. Dot products and Euclidean distances, hence
 overlap magnitudes, are preserved. Consecutive extended coordinates define
-`J`; the phase is not invariant under arbitrary coordinate rotations.
-
-The representation analyzes the actual attention q/k. Custom input embeddings
-belong to the model; arbitrary remappings of q/k need not preserve its scores.
+`J`. Keep this coordinate pairing fixed across observations, since it defines
+the phase used in the projector calculation.
 
 ## Query–Key ETOC
 
@@ -67,11 +65,9 @@ seed. Every pair contributes both directions in each head. Explicit endpoint
 pairs can select other comparisons. Probes, positions, pairs, and scale must
 remain fixed during training.
 
-The two settings coincide when the endpoint multiset, both directions,
-head/position weights, scale, and quantile match. Multiplicity matters for
-a linearly interpolated quantile. Raw KK lies in [0, 0.5]; both nearly identical
-keys and negligible coherent overlap can yield small values. The online
-warning rule therefore examines fitted changes over recent observations.
+Raw KK lies in [0, 0.5]; both nearly identical keys and negligible coherent
+overlap can yield small values. The online warning rule tracks changes in this
+signal over recent observations.
 
 ## Numerical Evaluation
 
@@ -82,9 +78,7 @@ resolves and the absolute record mean exceeds the mean estimated error.
 Otherwise, automatic mode recomputes nonzero local ratios at 50 and 80 decimal
 digits, requiring absolute and relative agreement within 1e-20. A zero
 increment remains undefined; failed convergence raises an error. The monitor
-stores unresolved measurements as missing values. It never drops unresolved
-probes or heads to improve the mean. These roundoff and precision-agreement
-checks are numerical diagnostics, not certified error intervals.
+stores unresolved measurements as missing values.
 
 ## Change-Time Estimation
 
@@ -96,10 +90,9 @@ rescaled and centered for numerical stability without changing this objective.
 Splits tie when errors differ by at most 64 machine epsilons times the total
 centered squared magnitude. The earliest tied split wins. Its timestamp is
 the first sample in the right segment; `observed_at` separately records the
-available observation horizon. Loss and accuracy do not enter either fit.
+available observation horizon.
 
-[Localization](localization.md) compares these fitted times with an independent
-Grokking reference. [Online prediction](online_prediction.md) instead fits
-the last five KK samples and records actual first warning issuance; it uses
-no QK change-time fit. The [draft alignment notes](paper_experiments.md#draft-alignment)
-state the source discrepancies relevant to reproducing reported results.
+[Localization](localization.md) compares these fitted times with the Grokking
+reference from test accuracy. [Online prediction](online_prediction.md) tracks
+the most recent five KK samples and issues a warning when their fitted change
+passes the threshold at two consecutive checks.

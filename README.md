@@ -1,8 +1,8 @@
 # Grokking ETOC
 
-Grokking ETOC measures changes in Transformer query and key vectors. It
-reproduces the paper's change-time localization and online KK warning analyses,
-and lets you collect the same observables from your own model.
+Grokking ETOC tracks Transformer query and key geometry to locate Grokking and
+issue online warnings. Use it to monitor your own model, reproduce the paper's
+results, and export loss, ETOC, and change-time figures.
 
 ## Install
 
@@ -17,7 +17,8 @@ Use `python -m pip install -e .` for scalar replay without model capture or plot
 ## Reproduce the Paper
 
 The package contains **44 distinct modulo-113 runs**, collected for 20,000
-steps with measurements every 100 steps. Saved measurements require no training.
+steps with measurements every 100 steps. The commands below analyze these
+saved measurements.
 
 | Cohort | Addition seeds | Multiplication seeds | Copy seeds | Runs |
 |---|---|---|---|---:|
@@ -31,12 +32,13 @@ python -m grokking_etoc.check_paper --horizon 10000
 python -m grokking_etoc.check_prediction --output artifacts/prediction
 ```
 
-The first command checks the strict KK–Grokking–QK bracket in **15/16**
-arithmetic runs at 10,000 steps. Table 1's frozen KK rule warns successfully in
-**13/16** new arithmetic runs within 2,000 steps before Grokking; copy controls
-produce **0/4** warnings. The prediction command saves per-run and summary
-CSV/JSON files. See the [experiment manifest](docs/paper_experiments.md) for
-settings, task-level results, provenance, and documented draft discrepancies.
+The first command checks whether Grokking falls between the KK and QK change
+times. At 10,000 steps, this ordering holds in **15/16** arithmetic runs.
+The second command reproduces Table 1: the KK warning rule succeeds in
+**13/16** new arithmetic runs within 2,000 steps before Grokking, with **0/4**
+warnings on copy controls. It saves per-run and summary CSV/JSON files.
+The [experiment guide](docs/paper_experiments.md) lists the settings and
+task-level results.
 
 Export all eight seeds of a task, or replay one online prediction run:
 
@@ -48,15 +50,16 @@ python examples/predict_online.py --task addition --seed 12
 ```
 
 The exporter writes `query_key.pdf` and `key_key.pdf` through step 10,000,
-and `horizon.pdf` with refits through 20,000. The prediction example defaults
-to seed 12; arithmetic seeds 12–19 and copy seeds 12–15 are available. Its
-first warning uses the observed KK history, with no QK input or timing regressor.
+and `horizon.pdf` with refits through 20,000. The prediction example replays
+addition seed 12 and reports its first warning from the incoming KK signal.
 
 ## Connect Your Model
 
-Choose fixed probe inputs. Implement `extract_qk(model, inputs)` to return
-queries and keys entering attention, each shaped `[probe, head, token, head_dim]`.
-Your model supplies its own embedding and training loop.
+Keep your model's embedding and training loop. Choose fixed probe inputs and
+implement `extract_qk(model, inputs)` to return the queries and keys entering
+attention, each shaped `[probe, head, token, head_dim]`. Collect them at regular
+training steps; the monitor computes ETOCs, checks for warnings, and saves the
+measurements for localization and figure export.
 
 ```python
 from grokking_etoc import ETOCMonitor, PredictionConfig, capture_qk, export_figures
@@ -74,14 +77,20 @@ paths = export_figures(monitor.to_trace(), "artifacts/figures")
 ```
 
 `evaluate()` returns scalar `train_loss` and `test_loss`, with optional
-`train_accuracy` and `test_accuracy` fractions in [0,1]. Metrics provide plot
-curves and an evaluation reference; they do not trigger warnings. The
-[model integration guide](docs/model_integration.md) covers a complete loop,
+`train_accuracy` and `test_accuracy` fractions in [0,1]. Losses provide the plot
+curves, test accuracy supplies the Grokking reference, and the KK signal drives
+online warnings. The [model integration guide](docs/model_integration.md)
+covers a complete loop,
 the paper's token-representative KK setting, and saved-file export.
 
 For scalar arrays, use [localization](docs/localization.md) or the
 [online predictor](docs/online_prediction.md). The [method guide](docs/method.md)
 defines the observables and numerical checks.
+
+## Limitations
+
+The experiments evaluate one-layer Transformers. Validation on deeper
+architectures remains future work.
 
 ## Training and Development
 

@@ -20,10 +20,10 @@ def load_paper_runs(*, include_controls=False):
 
     Signals and metrics are the archived measurements at 201 checkpoints from
     0 through 20000. QK at step 0 is NaN because its temporal increment is
-    undefined. Expected times are full-prefix fit locations, not alert times.
+    undefined. Expected times locate changes in the full observed prefix.
     The grokking reference is the first of three consecutive test accuracies
-    >= 0.9, sampled 100 steps apart. These familiar runs are replay fixtures,
-    not an independent evaluation of predictive performance.
+    >= 0.9, sampled 100 steps apart. These runs reproduce the localization
+    figures; ``load_prediction_runs`` supplies the online warning cohort.
 
     The packaged NPZ is checksum-verified and loaded without pickle. Modifying
     any returned array or mapping does not affect another run or a later load.

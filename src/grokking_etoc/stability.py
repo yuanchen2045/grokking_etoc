@@ -1,7 +1,7 @@
-"""Confirm stable, ordered KK/QK prefix change times without a reference time.
+"""Confirm stable, ordered KK/QK change times across observed prefixes.
 
-This tracker consumes original fits; it neither fits signals nor predicts a
-future event. Gain, direction, boundary flags, and ties do not affect eligibility.
+This tracker receives fitted change times and checks their ordering and
+variation across consecutive observations.
 """
 from collections import deque
 from collections.abc import Mapping

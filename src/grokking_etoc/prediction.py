@@ -43,14 +43,14 @@ class OnlineGrokkingPredictor:
     ``update(step, kk)`` accepts missing KK as ``None`` or NaN. Missing values
     and gaps in the frozen cadence restart the retained detector's warmup.
     Invalid inputs raise before advancing state. The first positive step gap
-    fixes cadence; no accuracy, QK, or fitted change time enters this rule.
-    There is no early-rise requirement or change-time stabilization gate.
+    fixes cadence. The rule evaluates fitted changes in the incoming KK signal.
 
     ``report()`` and ``update()`` return detached JSON-safe snapshots with the
     backend scores, configuration, burn-in metadata, and immutable ``warning``.
-    A warning proposes the future interval ``(issued_at, expires_at]``. Its
-    score is not a probability, and expiry does not classify forecast success.
-    ``event_time`` is the slope score's timestamp, not predicted Grokking time.
+    A warning defines the future interval ``(issued_at, expires_at]``. Its
+    score measures the fitted KK change; ``event_time`` records that score's
+    observation time. Evaluation compares the first warning with the Grokking
+    reference from test accuracy.
 
     Status progresses from waiting to burn_in, warming_up, and monitoring.
     Once issued, a forecast stays forecast_active through its exact expiry,

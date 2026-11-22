@@ -1,9 +1,8 @@
 # Paper Experiments
 
-This manifest follows `yuan_kernel (32).pdf`, SHA-256
-`75f6236f9f3bbc61d0c30e06c8ca0595223c5d01ef9304791f98a1dfe588024e`.
-Its result cohorts contain **44 distinct runs**, all modulo 113. The packaged
-records preserve measured trajectories; replay does not retrain models.
+This guide lists the runs, settings, and measurements behind the paper's
+figures and Table 1. The package includes **44 distinct modulo-113 runs**
+with their recorded trajectories.
 
 ## Run Manifest
 
@@ -33,7 +32,8 @@ prediction_runs = load_prediction_runs()                   # 20 runs
 
 `load_paper_runs()` without controls retains the 16 arithmetic runs. The
 [release manifest](../src/grokking_etoc/data/paper_release.json) counts the
-44 distinct runs. Packaged [provenance records](../src/grokking_etoc/data/)
+44 distinct runs and identifies the manuscript snapshot by its checksum.
+Packaged [provenance records](../src/grokking_etoc/data/)
 record source and fixture checksums; loaders verify fixtures before returning
 copied arrays. The three seed-6 example fixtures are subsets of the localization
 cohort and add no distinct runs.
@@ -60,37 +60,37 @@ and [measurement definitions](method.md) give the implementation details.
 
 For the reported figures and Table 1, `T_g` is the **first** of three consecutive
 records with test accuracy at least 90%, spaced 100 steps apart. The third
-record confirms the event. Copy runs are predefined controls; their early
-accuracy crossing alone does not establish delayed generalization.
+record confirms the event. Copy runs serve as non-Grokking controls for
+evaluating false warnings.
 
 Localization fits each full ETOC prefix with two constant segment means,
 minimizing squared error with at least ten finite observations per segment.
 The earliest numerical tie wins; the change time is the first timestamp in
 the right segment. The strict bracket at 10,000 steps is
 `T_KK < T_g < T_QK`: addition **7/8**, multiplication **8/8**, total **15/16**.
-Addition seed 4 remains the exception. These counts use the original fits;
-the optional stable-interval API is a separate analysis.
+Addition seed 4 falls outside the bracket. The
+[localization guide](localization.md) explains these fixed-horizon fits and
+the additional API for tracking interval stability during training.
 
-The online rule uses only incoming KK measurements. Discard steps below
+The online rule detects changes in incoming KK measurements. Discard steps below
 1,000, wait for ten retained observations, and fit a line to the latest five
 samples. Require an absolute fitted endpoint change of at least **0.025**
 at **two consecutive checks**. The first eligible check is step 1,900 and
-the earliest possible warning is step 2,000. `T_w` is the actual first warning
-issuance, preserved even if later warnings could score better. No QK values,
-accuracy values, or timing regression enter this rule.
+the earliest possible warning is step 2,000. `T_w` records the first warning.
 
-A successful warning satisfies `0 < T_g - T_w <= 2000`. Lead statistics below
-include successful warnings only. All 16 arithmetic events and four copy
-controls remain in their denominators.
+A successful warning satisfies `0 < T_g - T_w <= 2000`. The success rate uses
+all 16 arithmetic runs; the false-warning rate uses the four copy controls.
+For successful warnings, the table reports how many training steps elapse
+before Grokking.
 
-| Table 1 group | Successful warnings | Success rate | Median lead | Minimum lead | Maximum lead | Copy warnings |
+| Table 1 group | Successful warnings | Success rate | Median steps | Shortest steps | Longest steps | False-warning rate |
 |---|---:|---:|---:|---:|---:|---:|
 | Addition | 7/8 | 87.5% | 700 | 100 | 2,000 | — |
 | Multiplication | 6/8 | 75.0% | 750 | 200 | 1,800 | — |
 | Arithmetic total | 13/16 | 81.25% | 700 | 100 | 2,000 | — |
-| Copy controls | — | — | — | — | — | 0/4 |
+| Copy controls | — | — | — | — | — | 0/4 (0%) |
 
-All lead times are training steps. See [online prediction](online_prediction.md)
+See [online prediction](online_prediction.md)
 for configuration, output fields, and chronological replay.
 
 ## Reproduce Saved Results
@@ -106,7 +106,7 @@ python examples/export_figures.py --task copy --output artifacts/copy
 Each figure command loads eight seeds of its selected localization task,
 showing loss/ETOC panels through 10,000 and horizon refits through 20,000.
 The prediction command exports per-run and summary CSV/JSON from the 20-run
-online cohort. These commands reuse measured records and the frozen rule.
+online cohort.
 
 ## Training from Scratch
 
@@ -120,32 +120,14 @@ python examples/train_modular.py --tasks copy --seeds 12 13 14 15 --output artif
 ```
 
 Defaults are modulus 113, 20,000 steps, and a 100-step recording cadence.
-The trainer records configuration and source hashes with each run. A newly
-trained trajectory is a reproduction attempt; bundled results retain their
-original source provenance.
+The trainer records configuration and source hashes with each run.
 
-## Draft Alignment
+## Manuscript and Replay Conventions
 
-The supplied draft has four discrepancies with the sources used for its results:
+The replay follows the saved result code. Two details differ from the text of
+`yuan_kernel (32).pdf` and the later `yuan_kernel (22).zip` source:
 
-- Section 5.4 Data still gives 14 addition, 14 multiplication, and eight copy
-  runs. Table 1's actual online cohort is **8 + 8 + 4**.
-- Definition 4.1 says first single 90% crossing; figure/result code uses the
-  first of **three consecutive** qualifying records. Keeping the same warnings
-  and using a single crossing gives **12/16**, with addition seed 18's `T_g`
-  changing from 3,000 to 2,800 and multiplication seed 12's from 3,200 to 3,000.
-- The online implementation's **ten retained observation warmup** is absent
-  from the prose; it makes step 1,900 the first eligible slope check.
-- Definition 4.5 omits the implementation's **ten samples per split segment**.
-
-This documentation exposes those differences and reproduces the result code;
-it does not silently revise the draft or redefine its outcomes.
-
-## Scope
-
-The evidence covers one-layer Transformers, these modulo-113 tasks and seeds,
-and a 100-step observation cadence. Copy controls measure false warnings on
-that specified task. Localization is a retrospective bracket, and a warning's
-slope score is a change magnitude rather than a calibrated probability.
-The [numerical checks](method.md#numerical-evaluation) diagnose floating-point
-resolution; they are not certified error bounds or a general prediction theorem.
+| Item | Draft text | Convention behind the packaged results |
+|---|---|---|
+| Online cohort, Section 5.4 | 14 addition + 14 multiplication + 8 copy runs | 8 addition + 8 multiplication + 4 copy runs, matching Table 1. |
+| Grokking time, Definition 4.1 | First test-accuracy crossing of 90% | First of three consecutive observations at or above 90%. |

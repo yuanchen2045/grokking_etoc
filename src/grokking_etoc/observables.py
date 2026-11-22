@@ -1,7 +1,7 @@
-"""Input-dependent coherent-projector observables, without a Fock cutoff.
+"""Input-dependent coherent-projector observables from finite Gram matrices.
 
-The archived arithmetic QK signal uses *all* token projectors, not only the
-last query.  For each probe and head, A_X(t) is the equally weighted token
+The archived arithmetic QK signal uses *all* token projectors.
+For each probe and head, A_X(t) is the equally weighted token
 projector mixture and V_X = (A_X(t) - A_X(t-lag))/lag.  Its local value is
 ||[V_Q,V_K]||_HS**2 / (2 Tr(V_Q**2) Tr(V_K**2)); locals are averaged only
 when every denominator resolves.  The original lag is 100 training updates.
@@ -26,8 +26,8 @@ Float64 is tried first. If the record gate (all denominators resolved and
 abs(mean) > mean estimated error) fails, ``precision='auto'`` recomputes
 every local at 50 and 80 decimal digits, requiring both absolute and relative
 ratio agreement <= 1e-20. An exactly unchanged increment has an undefined
-normalized ratio and is never converted to zero. Error estimates are not
-certified intervals; source float coordinates are treated as exact inputs.
+normalized ratio, represented as missing. Calculations treat the source
+floating-point coordinates as exact inputs.
 """
 
 from __future__ import annotations

@@ -43,10 +43,9 @@ def _steps(steps):
 
 
 def fit_change_point(steps, values, *, min_segment=10, observed_at=None):
-    """Fit all available finite records through observed_at; no future data.
+    """Locate a two-mean split using finite records through observed_at.
 
-    A fitted split is not an alarm or proof of grokking. Boundary and tie flags
-    are returned, not silently discarded. Missing (NaN) samples are omitted.
+    The result includes boundary and tie flags. Missing (NaN) samples are omitted.
     Infinite signal values are errors. Constant histories return valid=False.
     """
     if isinstance(min_segment, bool) or not isinstance(min_segment, numbers.Integral) or min_segment < 1:

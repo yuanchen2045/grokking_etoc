@@ -44,9 +44,10 @@ measure in evaluation mode without gradients. It returns scalar `train_loss`
 and `test_loss`, optionally `train_accuracy` and `test_accuracy` in [0,1].
 Convert tensor scalars with `.item()`; use `None` for missing values.
 
-Metrics supply plot curves and the independent accuracy reference. ETOC
-fits and warnings depend on the query/key measurements. The step-0 temporal
-QK increment is undefined and is recorded as missing.
+Loss metrics supply plot curves, and test accuracy provides the Grokking
+reference. The monitor computes ETOCs from the captured queries and keys and
+checks the KK signal for online warnings. Temporal QK compares captures one
+lag apart; its first comparison uses captures at steps 0 and `lag`.
 
 ## Key Pairs and Dimensions
 
@@ -121,15 +122,15 @@ paths = export_figures(trace, "artifacts/paper_layout", curve_horizon=10000)
 ```
 
 Pass a mapping such as `{"Seed 0": trace0, "Seed 1": trace1}` for multiple
-panels. Each run keeps its own measurements; seeds are neither averaged nor
-interpolated. `png=True` adds previews. Reusing an output directory replaces
+panels. Each seed gets its own panels with its recorded measurements.
+`png=True` adds previews. Reusing an output directory replaces
 the three named files. The return mapping contains PDF paths.
 
 The default reference is the first of three consecutive test accuracies at
 least 90%, with `accuracy_cadence=100`. Change the cadence to match your data.
 A scalar `grokking_times=observed_time` supplies a single trace's reference;
-a group accepts a label-to-time mapping. Traces without test accuracy have
-no reference unless one is supplied. These references do not select ETOC fits.
+a group accepts a label-to-time mapping. Use this argument to mark Grokking
+when the trace lacks test accuracy.
 
 `load_trace` accepts aligned NPZ/CSV fields or monitor JSON with `records`.
 An in-memory trace needs `step`, `kk`, `qk`, `train_loss`, and `test_loss`;

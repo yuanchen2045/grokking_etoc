@@ -1,12 +1,11 @@
-"""Prospective KK warning and independent QK response rules.
+"""Legacy tracker for early KK rises and fitted QK responses.
 
-Mechanism revision v2 uses an early KK rise followed by a later fitted change.
-This revision follows an initial failed replay; it is not an independent
-pre-evaluation specification. The KK amplitude setting uses the raw squared
-commutator scale [0, 0.5]. These are operational thresholds, not a
-calibrated probability or a guarantee of grokking. Fits must come from the
-current observed prefix. In particular, ``event_time`` estimates a past change;
-``issued_at`` records when the warning actually became available.
+This tracker uses an early KK rise followed by a later fitted change, with
+KK amplitudes on the squared-commutator scale [0, 0.5]. Fits use the currently
+observed prefix. ``event_time`` locates a change within that history;
+``issued_at`` records when the warning becomes available.
+The paper's online warning rule is implemented by ``OnlineGrokkingPredictor``
+in the prediction module.
 """
 from collections import deque
 from collections.abc import Mapping
@@ -90,7 +89,6 @@ class OnlineDecisionRule:
     ``update`` mutates state once per strictly increasing step. ``report`` is a
     detached, JSON-serializable snapshot and never advances persistence. KK
     alone determines ``forecast``; QK independently determines ``response``.
-    The rule never computes an accuracy label or a response interval.
 
     A fit is eligible only when valid, current, uniquely minimized, interior,
     and sufficiently high gain. KK allows either direction and requires a change

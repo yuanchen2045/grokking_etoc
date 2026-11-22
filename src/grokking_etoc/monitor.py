@@ -1,4 +1,4 @@
-"""Attention measurements and localization, with opt-in prototype decisions."""
+"""Collect attention measurements, localize Grokking, and track online warnings."""
 from pathlib import Path
 from copy import deepcopy
 import json
@@ -54,7 +54,7 @@ class SignalMonitor:
         """Record ETOCs with optional task metrics at this same training step.
 
         Metrics contain train_loss, test_loss, train_accuracy or test_accuracy.
-        They are saved for plotting and never enter fits or online prediction.
+        They supply plot curves and accuracy references for evaluation.
         """
         metrics = _validate_metrics(metrics)
         if isinstance(step, bool) or not isinstance(step, numbers.Integral) or step < 0:
@@ -72,8 +72,7 @@ class SignalMonitor:
                 row[name] = v
         fits = self._fits([*self._records, row])
         if self._predictor is not None:
-            # Validate and consume only KK, before changing localization history.
-            # QK and fitted change times never enter this prediction rule.
+            # Update the KK warning before appending to localization history.
             self._predictor.update(int(step), kk)
         self._records.append(row)
         self._stability.update(int(step),fits['kk'],fits['qk'],

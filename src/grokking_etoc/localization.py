@@ -50,7 +50,6 @@ def locate_grokking(steps, kk, qk, *, horizon=None, grokking_time=None,
     a reference from ``sustained_accuracy_time``. The latter requires its full
     confirmation sequence by the requested horizon, and can use independent
     ``accuracy_steps``. Only values at or before the horizon are inspected.
-    The reference criterion alone does not establish a memorization delay.
 
     ``horizon`` defaults to the final ETOC step (None for empty input). A
     requested horizon beyond nonempty ETOC data is an error. ``observed_at``
@@ -58,8 +57,8 @@ def locate_grokking(steps, kk, qk, *, horizon=None, grokking_time=None,
     provided future reference is retained in ``reference.time`` but is not
     available as the top-level ``grokking_time`` or for interval membership.
 
-    ``status`` is interval membership, not a classification of whether
-    grokking exists. Missing fits or an unavailable reference are unresolved;
+    ``status`` reports membership of the supplied Grokking reference in the
+    fitted interval. Missing fits or an unavailable reference are unresolved;
     equal or reversed valid bounds with an available reference are outside.
     The result contains only JSON-safe scalar values, lists, and dictionaries.
     """

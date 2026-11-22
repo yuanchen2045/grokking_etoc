@@ -7,11 +7,11 @@ steps it contains `T_g` in 15/16 arithmetic runs. The
 
 ## Fixed-Horizon Analysis
 
-Each signal is fitted by two constant means. The split minimizes squared
+The method fits each signal with two constant means. The split minimizes squared
 error with at least ten finite observations on each side; the earliest
 numerical tie wins. Its timestamp is the first sample in the right segment.
-All finite signal history through the horizon participates. Accuracy does
-not select the split, and no stability or amplitude gate filters it.
+The fit uses all finite signal observations through the horizon. Test accuracy
+provides the Grokking reference for comparing the two fitted change times.
 
 ```python
 from grokking_etoc import locate_grokking
@@ -44,15 +44,16 @@ observation; it can be later than either estimated change time.
 | `unresolved` | A fit or the confirmed reference is unavailable. |
 
 Without a reference, valid fits can still supply an ordered `interval` while
-membership remains unresolved. A copy control's early accuracy crossing is
-not itself evidence of Grokking. For an existing monitor, use
+membership remains unresolved. For an existing monitor, use
 `monitor.localize(horizon=10000, test_accuracy=accuracies)` with accuracy
 values aligned to its recorded steps.
 
 ## Stable-Interval API
 
-`locate_stable_grokking` and `monitor.localize_stable` retain an optional
-incremental analysis. The paper's 15/16 fixed-horizon count does not use it.
+To follow the fitted times as training proceeds, use `locate_stable_grokking`
+or `monitor.localize_stable`. These methods track when an ordered interval
+stabilizes across consecutive observations. The fixed-horizon result above
+uses `locate_grokking`.
 
 ```python
 from grokking_etoc import StabilityConfig, locate_stable_grokking
@@ -70,7 +71,6 @@ available signals and valid ordered fits, `KK < QK`. Across that window,
 each fitted time's range must be at most two sampling intervals. At cadence
 100 this is a 200-step tolerance across a 1,900-step window. The first two
 timestamps establish the cadence. Missing values or gaps reset persistence.
-No accuracy or reference time enters interval selection.
 
 After confirmation, a range beyond tolerance, reversed bounds, invalid fits,
 or missing observations closes the episode. The range accumulates from the
@@ -93,8 +93,9 @@ available now; `current` can include later accepted bound revisions.
 
 ## Localization and Warning Times
 
-A fitted split is an estimated earlier signal change. Its observation or
-stability-confirmation time records when the necessary evidence exists.
-Neither timestamp is automatically an advance warning. The
-[online predictor](online_prediction.md) separately records actual first
-warning issuance from the incoming KK history.
+A fitted split locates a change within the observed signal history.
+`observed_at` records how much history supports that estimate; for a stable
+interval, the confirmation time records when the stability condition holds.
+The [online predictor](online_prediction.md) reports `T_w`, the training step
+at which incoming KK measurements first trigger a warning. Comparing `T_w`
+with `T_g` measures how far in advance the warning arrives.
