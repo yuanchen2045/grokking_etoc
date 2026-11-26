@@ -20,7 +20,8 @@ def capture_qk(model, inputs, extractor):
     """Call extractor(model, inputs)->(q,k), preserving per-module train modes.
 
     The extractor returns the actual attention queries/keys, after positional
-    transforms if any, with [probe,head,token,head_dim] axes. Custom fused/rotary
+    transforms if any, with [probe,head,token,head_dim] = [N,H,S,d_h] axes.
+    Custom fused/rotary
     attention needs an explicit extractor; there is no guessed automatic hook.
     Inputs must already be on the model's device. Diagnostics run without grad.
     """

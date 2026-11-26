@@ -6,25 +6,37 @@ The resulting overlaps define the Query–Key and Key–Key ETOCs below. The
 training settings; [model integration](model_integration.md) explains how to
 supply actual query/key arrays.
 
+The paper writes an input as $x=(x_1,\ldots,x_S)$ and the fixed probe set as
+$\mathcal{P}$, with $N=|\mathcal{P}|$. There are $S$ token positions and $H$
+attention heads; $d_h$ is the query/key head dimension. The array axes
+`[probe, head, token, head_dim]` therefore correspond to $[N,H,S,d_h]$.
+
 ## Coherent-State Representation
 
-For a real vector `x=(x0,x1,...)`, consecutive coordinates form canonical
-pairs. With positive scale `theta`, the coherent-state overlap is
+For real query and key vectors $q,k$, consecutive coordinates form canonical
+pairs. With positive scale $\theta$ (`theta`), the coherent-state
+overlap is
 
-```text
-<x|y> = exp(-||x-y||² / (4 theta) + i xᵀ J y / (2 theta)).
+```math
+\langle q\mid k\rangle
+=\exp\!\left(-\frac{\|q-k\|^2}{4\theta}
++\frac{\mathrm{i}\,q^\top J k}{2\theta}\right).
 ```
 
 `J` consists of 2-by-2 blocks `[[0,1],[-1,0]]`; the default is
 `theta=sqrt(original_head_dim)`. The implementation retains the overlap's
-magnitude and phase. For `P_x=|x><x|` and `kappa=|<x|y>|²`,
+magnitude and phase. For $\hat{P}_q=|q\rangle\langle q|$,
+$\hat{P}_k=|k\rangle\langle k|$, and $\kappa=|\langle q\mid k\rangle|^2$,
 
-```text
-||[P_x, P_y]||²_HS = 2 kappa (1-kappa).
+```math
+\operatorname{Tr}\!\left(
+[\hat{P}_q,\hat{P}_k]^\dagger[\hat{P}_q,\hat{P}_k]\right)
+=2\kappa(1-\kappa).
 ```
 
 Finite Gram matrices evaluate these projector expressions without truncating
-an oscillator basis. For odd dimension, the monitor uses `L(x)=(x,0)` and
+an oscillator basis. For odd dimension, the monitor uses $L(q)=(q,0)$ and
+$L(k)=(k,0)$ and
 retains the original `theta`. Dot products and Euclidean distances, hence
 overlap magnitudes, are preserved. Consecutive extended coordinates define
 `J`. Keep this coordinate pairing fixed across observations, since it defines
@@ -32,20 +44,42 @@ the phase used in the projector calculation.
 
 ## Query–Key ETOC
 
-For each probe and head, `A_Q` and `A_K` average the selected token projectors.
-Their changes across a fixed observation interval are
+For each probe and head, $\hat{P}^{(n)}_{Q,\ell,t}(x)$ and
+$\hat{P}^{(n)}_{K,\ell,t}(x)$ average the selected token projectors. With all
+$S$ positions, these averages are
 
-```text
-V_X(t) = (A_X(t) - A_X(t-lag)) / lag.
+```math
+\begin{aligned}
+\hat{P}^{(n)}_{Q,\ell,t}(x)
+&=\frac{1}{S}\sum_{i=1}^{S}\hat{P}_{q^{(n)}_{i,\ell,t}(x)},\\
+\hat{P}^{(n)}_{K,\ell,t}(x)
+&=\frac{1}{S}\sum_{\mu=1}^{S}\hat{P}_{k^{(n)}_{\mu,\ell,t}(x)}.
+\end{aligned}
 ```
 
-The local normalized commutator is
+Uppercase subscripts $Q$ and $K$ label token-averaged operators, without a bar.
+Their changes across a fixed observation interval $\Delta$ (`lag`) are
 
-```text
-||[V_Q, V_K]||²_HS / (2 Tr(V_Q²) Tr(V_K²)).
+```math
+\begin{aligned}
+\hat{V}^{(n)}_{Q,\ell,t}(x)
+&=\frac{\hat{P}^{(n)}_{Q,\ell,t}(x)-\hat{P}^{(n)}_{Q,\ell,t-\Delta}(x)}{\Delta},\\
+\hat{V}^{(n)}_{K,\ell,t}(x)
+&=\frac{\hat{P}^{(n)}_{K,\ell,t}(x)-\hat{P}^{(n)}_{K,\ell,t-\Delta}(x)}{\Delta}.
+\end{aligned}
 ```
 
-The final signal averages local ratios over probes and heads. The paper uses
+Suppressing the fixed input, layer, head, and time indices, the local
+normalized commutator is
+
+```math
+\frac{\operatorname{Tr}\!\left(
+[\hat{V}_Q,\hat{V}_K]^\dagger[\hat{V}_Q,\hat{V}_K]\right)}
+{2\operatorname{Tr}(\hat{V}_Q^2)\operatorname{Tr}(\hat{V}_K^2)}.
+```
+
+The final signal $\Gamma_\ell^{QK}(t)$ averages local ratios over the $N$
+probes and $H$ heads, with factor $1/(NH)$. The paper uses
 all three token positions and `lag=100` training steps. A zero increment has
 an undefined ratio; in particular, there is no temporal QK value at step 0.
 
@@ -54,7 +88,11 @@ an undefined ratio; in particular, there is no temporal QK value at step 0.
 The paper's `token_representatives` setting compares keys at the same training
 step. At positions 0 and 1, it selects one representative of each unique input
 token. Within each head, every ordered pair of distinct tokens contributes
-`2*kappa*(1-kappa)`. The signal is the pooled linear 90th percentile across
+$C_{\mu,n,\ell,t}^{KK}(\alpha,\alpha')=2\kappa(1-\kappa)$.
+Here, $\kappa$ abbreviates $\kappa_{\mu,n,\ell,t}(\alpha,\alpha')$, the squared
+coherent overlap of the two selected keys.
+The signal $\Gamma_\ell^{KK}(t)$ applies the quantile $Q_p$, with $p=0.9$:
+the pooled linear 90th percentile across
 positions, heads, and pairs. Repeated occurrences of each token must yield
 the same key for this representation.
 
@@ -65,8 +103,8 @@ seed. Every pair contributes both directions in each head. Explicit endpoint
 pairs can select other comparisons. Probes, positions, pairs, and scale must
 remain fixed during training.
 
-Raw KK lies in [0, 0.5]; both nearly identical keys and negligible coherent
-overlap can yield small values. The online warning rule tracks changes in this
+Raw $\Gamma_\ell^{KK}(t)$ lies in [0, 0.5]; both nearly identical keys and
+negligible coherent overlap can yield small values. The online warning rule tracks changes in this
 signal over recent observations.
 
 ## Numerical Evaluation
@@ -82,14 +120,15 @@ stores unresolved measurements as missing values.
 
 ## Change-Time Estimation
 
-At horizon `T`, each fit uses all finite observations through `T`. It divides
+At horizon $T$, each fit uses all finite observations through $T$. It divides
 them into two constant-mean segments and minimizes their summed squared
 residuals, requiring at least ten measurements on each side. The signal is
 rescaled and centered for numerical stability without changing this objective.
 
 Splits tie when errors differ by at most 64 machine epsilons times the total
 centered squared magnitude. The earliest tied split wins. Its timestamp is
-the first sample in the right segment; `observed_at` separately records the
+the first sample in the right segment, denoted $T^{QK}(T;\ell)$ or
+$T^{KK}(T;\ell)$; `observed_at` separately records the
 available observation horizon.
 
 [Localization](localization.md) compares these fitted times with the Grokking

@@ -19,8 +19,8 @@ __all__ = ["lift_qk", "make_key_pairs", "same_step_kk_pairs"]
 def lift_qk(q, k, *, odd_dimension="pad"):
     """Validate Q/K and append a zero coordinate when their dimension is odd.
 
-    Inputs share shape ``[probes, heads, tokens, head_dim]``, with all axes
-    nonempty. Any positive head count is supported. The zero extension
+    Inputs share shape ``[probes, heads, tokens, head_dim]`` = ``[N,H,S,d_h]``,
+    with all axes nonempty. Any positive head count is supported. The zero extension
     preserves Euclidean inner products and distances; it is not a learned
     projection. Even dimensions are unchanged. Returned arrays use the
     observable kernels' float64 input convention.
@@ -147,7 +147,8 @@ def same_step_kk_pairs(k, pairs, *, theta=None, quantile=.9):
     with the two equal directional values adjacent. ``pair_count`` includes
     both directions and all heads; ``endpoint_pair_count`` counts input pairs.
 
-    Values are 2*kappa*(1-kappa), with kappa the squared coherent overlap.
+    C^{KK} pair values are 2*kappa*(1-kappa), with kappa the squared coherent
+    overlap; Gamma_ell^{KK}(t) is the pooled quantile Q_p.
     As in the original kernel, theta defaults to sqrt(coordinate dimension),
     finite-range overflow raises, and expm1 resolves nearly equal vectors.
     For padded Q/K, pass the scale from ``lift_qk`` explicitly.

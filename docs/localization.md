@@ -1,7 +1,7 @@
 # Grokking Localization
 
 The paper fits the Key–Key and Query–Key ETOC histories at a specified training
-horizon `T` and tests the strict bracket `T_KK(T) < T_g < T_QK(T)`. At 10,000
+horizon $T$ and tests the strict bracket $T^{KK}(T) < T_g < T^{QK}(T)$. At 10,000
 steps it contains `T_g` in 15/16 arithmetic runs. The
 [experiment manifest](paper_experiments.md) specifies the cohort and result.
 
@@ -67,7 +67,7 @@ print(result["first"], result["current"], result["status"])
 ```
 
 The default confirms an interval after twenty consecutive observations with
-available signals and valid ordered fits, `KK < QK`. Across that window,
+available signals and valid ordered fits, $T^{KK}<T^{QK}$. Across that window,
 each fitted time's range must be at most two sampling intervals. At cadence
 100 this is a 200-step tolerance across a 1,900-step window. The first two
 timestamps establish the cadence. Missing values or gaps reset persistence.

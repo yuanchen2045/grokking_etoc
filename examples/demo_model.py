@@ -26,7 +26,11 @@ from torch.nn import functional as F
 
 @dataclass(frozen=True)
 class DemoConfig:
-    """Fixed architecture with the original data/probe seeds and 30% split."""
+    """Fixed architecture with the original data/probe seeds and 30% split.
+
+    Paper notation: sequence_length=S, n_heads=H, d_head=d_h,
+    d_model=d_model, and probe_examples=N.
+    """
 
     task: str = "addition"
     data_seed: int = 0
@@ -68,6 +72,8 @@ class OneLayerTransformer(nn.Module):
     """Unmasked stable softmax attention, with two pre-LN residual blocks.
 
     Forward returns ``(logits, q, k)``; q/k have shape ``[batch,4,3,32]``.
+    For the fixed probes this is [N,H,S,d_h]. Initial token representations
+    form H_{0,t}(x) with shape [S,d_model]; logits contain the class scores z_c(x).
     All parameters use float32, Gaussian fan-in initialization, zero biases,
     and LayerNorm gamma/beta of one/zero. There is no final LayerNorm.
     """

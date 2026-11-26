@@ -5,6 +5,11 @@ queries and keys entering one attention layer, including positional
 transformations, as arrays shaped `[probe, head, token, head_dim]`. Keep probe
 identities/order, token positions, coordinates, and head correspondence fixed.
 
+These axes correspond to $[N,H,S,d_h]$: $N$ probe inputs $x\in\mathcal{P}$,
+$H$ heads, $S$ token positions, and head dimension $d_h$.
+The model constructs the initial representation
+$H_{0,t}(x)\in\mathbb{R}^{S\times d_{\mathrm{model}}}$ for each input.
+
 ## Collect Measurements
 
 ```python

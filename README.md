@@ -57,7 +57,8 @@ addition seed 12 and reports its first warning from the incoming KK signal.
 
 Keep your model's embedding and training loop. Choose fixed probe inputs and
 implement `extract_qk(model, inputs)` to return the queries and keys entering
-attention, each shaped `[probe, head, token, head_dim]`. Collect them at regular
+attention, each shaped `[probe, head, token, head_dim]`, or $[N,H,S,d_h]$
+in the paper's notation. Collect them at regular
 training steps; the monitor computes ETOCs, checks for warnings, and saves the
 measurements for localization and figure export.
 

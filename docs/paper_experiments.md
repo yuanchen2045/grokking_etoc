@@ -42,16 +42,16 @@ cohort and add no distinct runs.
 
 | Component | Setting |
 |---|---|
-| Inputs | Three tokens `[a, b, 113]`; the last token is the readout position. |
+| Inputs | $S=3$ tokens `[a, b, 113]`; the last token is the readout position. |
 | Tasks | Addition and copy use operands 0–112; multiplication uses 1–112. Targets are `(a+b) mod 113`, `a`, and `(a*b) mod 113` respectively; multiplication classes are stored with a zero-based offset. |
 | Split | 30% training, 70% held out; data seed 0. Addition/copy use the Python-random permutation; multiplication uses the NumPy permutation. |
-| Transformer | One pre-LayerNorm block, unmasked softmax attention, model width 128, four heads of width 32, and a 512-wide ReLU MLP. |
+| Transformer | One pre-LayerNorm block, unmasked softmax attention, model width $d_{\mathrm{model}}=128$, $H=4$ heads of width $d_h=32$, and a 512-wide ReLU MLP. |
 | Parameters | Float32, Gaussian fan-in initialization, zero linear biases, learned token/position embeddings; no final LayerNorm. |
 | Training | Full-batch AdamW, learning rate 0.001, betas (0.9, 0.98), epsilon 1e-8, weight decay 1, no scheduler; cross entropy evaluated in float64. |
-| Probes | 64 fixed held-out inputs, probe seed 2026; probe identities/order stay fixed. |
-| Query–Key ETOC | All three token positions, temporal lag 100; local normalized commutators averaged over probes and heads. |
-| Key–Key ETOC | Token representatives at operand positions 0 and 1; pooled linear 90th percentile across ordered distinct-token pairs and heads. |
-| Coherent scale | `theta = sqrt(32)` for each head. |
+| Probes | $N=64$ fixed held-out inputs, probe seed 2026; probe identities/order stay fixed. |
+| Query–Key ETOC $\Gamma_\ell^{QK}(t)$ | All $S=3$ token positions, temporal lag $\Delta=100$; local normalized commutators averaged over probes and heads. |
+| Key–Key ETOC $\Gamma_\ell^{KK}(t)$ | Token representatives at operand positions 0 and 1; pooled linear 90th percentile $Q_{0.9}$ across ordered distinct-token pairs and heads. |
+| Coherent scale | $\theta=\sqrt{d_h}=\sqrt{32}$ (`theta = sqrt(32)`) for each head. |
 
 The [model](../examples/demo_model.py), [trainer](../examples/train_modular.py),
 and [measurement definitions](method.md) give the implementation details.
@@ -67,7 +67,7 @@ Localization fits each full ETOC prefix with two constant segment means,
 minimizing squared error with at least ten finite observations per segment.
 The earliest numerical tie wins; the change time is the first timestamp in
 the right segment. The strict bracket at 10,000 steps is
-`T_KK < T_g < T_QK`: addition **7/8**, multiplication **8/8**, total **15/16**.
+$T^{KK}<T_g<T^{QK}$: addition **7/8**, multiplication **8/8**, total **15/16**.
 Addition seed 4 falls outside the bracket. The
 [localization guide](localization.md) explains these fixed-horizon fits and
 the additional API for tracking interval stability during training.

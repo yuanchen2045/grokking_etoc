@@ -1,14 +1,20 @@
 """Input-dependent coherent-projector observables from finite Gram matrices.
 
 The archived arithmetic QK signal uses *all* token projectors.
-For each probe and head, A_X(t) is the equally weighted token
-projector mixture and V_X = (A_X(t) - A_X(t-lag))/lag.  Its local value is
-||[V_Q,V_K]||_HS**2 / (2 Tr(V_Q**2) Tr(V_K**2)); locals are averaged only
-when every denominator resolves.  The original lag is 100 training updates.
+For each input x in the N-probe set and each of H heads, hat(P_Q) and
+hat(P_K) are token-averaged operators (no bar). With all S token positions,
+hat(P_Q) = sum_i hat(P_q_i)/S and hat(P_K) = sum_mu hat(P_k_mu)/S.
+For X in {Q,K}, hat(V_X) = (hat(P_X)(t) - hat(P_X)(t-Delta))/Delta,
+where Delta is ``lag``; input, layer, and head indices are suppressed here.
+The local value is Tr([hat(V_Q),hat(V_K)]^dagger [hat(V_Q),hat(V_K)])
+/ (2 Tr(hat(V_Q)**2) Tr(hat(V_K)**2)). Gamma_ell^{QK}(t) averages locals
+over probes and heads only when every denominator resolves.
+The original Delta is 100 training steps.
 
 The same-step KK signal pools ordered, distinct-token pairs independently
 at positions 0 and 1 and every head, then takes the linear 90th percentile
-of the unnormalized projector commutator norm. Duplicate token occurrences
+of the unnormalized squared-commutator trace, giving Gamma_ell^{KK}(t).
+Duplicate token occurrences
 must have exactly equal keys at the same position and head.
 
 Ported definitions and roundoff policy (paths are provenance, never loaded):
@@ -339,8 +345,9 @@ def temporal_qk(q, k, previous_q, previous_k, *, lag=100, theta=None,
                 query_positions=None, key_positions=None, precision="auto"):
     """Compute the temporal QK record and per-probe/head ``locals``.
 
-    Inputs have shape [probes, heads, tokens, head_dim]. Previous arrays must
-    be from exactly ``lag`` training updates earlier; callers manage step IDs.
+    Inputs have shape [probes, heads, tokens, head_dim] = [N,H,S,d_h].
+    Previous arrays must be from exactly Delta (``lag``) training steps
+    earlier; callers manage step IDs.
     All tokens are included by default, preserving the archived three-token
     experiment. Explicit subsets define a different mixture and are reported.
     ``precision`` is 'auto', 'float64', or 'mpmath' (force 50/80-digit checks).
@@ -391,8 +398,9 @@ def same_step_kk(k, probe_tokens, *, positions=(0, 1), theta=None, quantile=.9):
     position. Every duplicate occurrence must have exactly the same key for
     each head; context-dependent duplicate keys raise ValueError. Position,
     head, then row-major ordered off-diagonal pair determine pair_values order.
-    This is the raw squared commutator norm 2*kappa*(1-kappa), where kappa is
-    the squared coherent overlap. Its range is [0, 1/2].
+    Each C^{KK} pair value is the raw squared-commutator trace
+    2*kappa*(1-kappa), where kappa is the squared coherent overlap.
+    Gamma_ell^{KK}(t) is its pooled quantile Q_p. Its range is [0, 1/2].
     """
     k = _qk_array(k, "k")
     tokens = _real(probe_tokens, "probe_tokens")

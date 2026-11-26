@@ -175,7 +175,8 @@ def _positions_tuple(value, name):
 class ETOCMonitor(SignalMonitor):
     """Measure fixed probes of a single attention layer at regular training steps.
 
-    Pass actual q/k with shape [probe,head,token,head_dim]. Without probe_tokens,
+    Pass actual q/k with shape [probe,head,token,head_dim] = [N,H,S,d_h].
+    Without probe_tokens,
     KK compares fixed pairs of probe keys at matching positions. Passing integer
     probe_tokens selects the original token-representative preset unless kk_mode
     explicitly selects fixed_pairs. The model owns its input embedding.
