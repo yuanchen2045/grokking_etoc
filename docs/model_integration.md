@@ -5,20 +5,20 @@ queries and keys entering one attention layer, including positional
 transformations, as arrays shaped `[probe, head, token, head_dim]`. Keep probe
 identities/order, token positions, coordinates, and head correspondence fixed.
 
-These axes correspond to $[N,H,S,d_h]$: $N$ probe inputs $\mathbf{X}\in\mathcal{P}$,
+These axes correspond to $[N,H,S,d_h]$: $N$ probe inputs $X\in\mathcal{P}$,
 $H$ heads, $S$ token positions, and head dimension $d_h$.
 Each $x_i\in\mathbb{R}^{d_{\mathrm{in}}}$ is one input token vector;
-$\mathbf{X}\in\mathbb{R}^{S\times d_{\mathrm{in}}}$ stacks the $S$ vectors as rows.
+$X\in\mathbb{R}^{S\times d_{\mathrm{in}}}$ stacks the $S$ vectors as rows.
 The model's embedding map
 $\operatorname{Embed}_t:\mathbb{R}^{d_{\mathrm{in}}}\to\mathbb{R}^{d_{\mathrm{model}}}$
 constructs the initial hidden states. With the paper's positional embeddings,
 
 ```math
 \begin{aligned}
-h_{i,0,t}(\mathbf{X})
+h_{i,0,t}(X)
 &=\operatorname{Embed}_t(x_i)+E_{\mathrm{pos};t}[i],\\
-H_{0,t}(\mathbf{X})
-&=[h_{1,0,t}(\mathbf{X})^\top;\ldots;h_{S,0,t}(\mathbf{X})^\top]
+H_{0,t}(X)
+&=[h_{1,0,t}(X)^\top;\ldots;h_{S,0,t}(X)^\top]
 \in\mathbb{R}^{S\times d_{\mathrm{model}}}.
 \end{aligned}
 ```

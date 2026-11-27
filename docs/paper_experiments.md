@@ -42,10 +42,10 @@ cohort and add no distinct runs.
 
 For these discrete tasks, `tokens` stores integer token IDs. In the paper's
 vector notation, $x_i$ is the corresponding one-hot vector and
-$\mathbf{X}=[x_1^\top;\ldots;x_S^\top]$ is the full input sequence.
+$X=[x_1^\top;\ldots;x_S^\top]$ is the full input sequence.
 The model implements $\operatorname{Embed}_t(x_i)$ by selecting the matching
 row of its learned token-embedding table, then adds the positional embedding
-to obtain $h_{i,0,t}(\mathbf{X})$. This lookup evaluates the one-hot linear
+to obtain $h_{i,0,t}(X)$. This lookup evaluates the one-hot linear
 embedding without allocating one-hot arrays.
 
 | Component | Setting |

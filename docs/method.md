@@ -8,7 +8,7 @@ supply actual query/key arrays.
 
 The paper writes each input token vector as $x_i\in\mathbb{R}^{d_{\mathrm{in}}}$
 and stacks the vectors into one sequence matrix
-$\mathbf{X}=[x_1^\top;\ldots;x_S^\top]\in\mathbb{R}^{S\times d_{\mathrm{in}}}$.
+$X=[x_1^\top;\ldots;x_S^\top]\in\mathbb{R}^{S\times d_{\mathrm{in}}}$.
 The fixed probe set is $\mathcal{P}\subset\mathbb{R}^{S\times d_{\mathrm{in}}}$,
 with $N=|\mathcal{P}|$. There are $S$ token positions and $H$
 attention heads; $d_h$ is the query/key head dimension. The query/key array axes
@@ -47,29 +47,29 @@ the phase used in the projector calculation.
 
 ## Query–Key ETOC
 
-For each probe and head, $\hat{P}^{(n)}_{Q,\ell,t}(\mathbf{X})$ and
-$\hat{P}^{(n)}_{K,\ell,t}(\mathbf{X})$ average the selected token projectors. With all
+For each probe and head, $\hat{P}^{(n)}_{Q,\ell,t}(X)$ and
+$\hat{P}^{(n)}_{K,\ell,t}(X)$ average the selected token projectors. With all
 $S$ positions, these averages are
 
 ```math
 \begin{aligned}
-\hat{P}^{(n)}_{Q,\ell,t}(\mathbf{X})
-&=\frac{1}{S}\sum_{i=1}^{S}\hat{P}_{q^{(n)}_{i,\ell,t}(\mathbf{X})},\\
-\hat{P}^{(n)}_{K,\ell,t}(\mathbf{X})
-&=\frac{1}{S}\sum_{\mu=1}^{S}\hat{P}_{k^{(n)}_{\mu,\ell,t}(\mathbf{X})}.
+\hat{P}^{(n)}_{Q,\ell,t}(X)
+&=\frac{1}{S}\sum_{i=1}^{S}\hat{P}_{q^{(n)}_{i,\ell,t}(X)},\\
+\hat{P}^{(n)}_{K,\ell,t}(X)
+&=\frac{1}{S}\sum_{\mu=1}^{S}\hat{P}_{k^{(n)}_{\mu,\ell,t}(X)}.
 \end{aligned}
 ```
 
 Uppercase subscripts $Q$ and $K$ label token-averaged operators, without a bar.
-For the same input $\mathbf{X}$ at steps $t$ and $t-\Delta$, their changes
+For the same input $X$ at steps $t$ and $t-\Delta$, their changes
 across the fixed observation interval $\Delta$ (`lag`) are
 
 ```math
 \begin{aligned}
-\hat{V}^{(n)}_{Q,\ell,t}(\mathbf{X})
-&=\frac{\hat{P}^{(n)}_{Q,\ell,t}(\mathbf{X})-\hat{P}^{(n)}_{Q,\ell,t-\Delta}(\mathbf{X})}{\Delta},\\
-\hat{V}^{(n)}_{K,\ell,t}(\mathbf{X})
-&=\frac{\hat{P}^{(n)}_{K,\ell,t}(\mathbf{X})-\hat{P}^{(n)}_{K,\ell,t-\Delta}(\mathbf{X})}{\Delta}.
+\hat{V}^{(n)}_{Q,\ell,t}(X)
+&=\frac{\hat{P}^{(n)}_{Q,\ell,t}(X)-\hat{P}^{(n)}_{Q,\ell,t-\Delta}(X)}{\Delta},\\
+\hat{V}^{(n)}_{K,\ell,t}(X)
+&=\frac{\hat{P}^{(n)}_{K,\ell,t}(X)-\hat{P}^{(n)}_{K,\ell,t-\Delta}(X)}{\Delta}.
 \end{aligned}
 ```
 
@@ -83,7 +83,7 @@ normalized commutator is
 ```
 
 The final signal $\Gamma_\ell^{QK}(t)$ averages local ratios over
-$\mathbf{X}\in\mathcal{P}$ and the $H$ heads, with factor $1/(NH)$.
+$X\in\mathcal{P}$ and the $H$ heads, with factor $1/(NH)$.
 This average runs over complete input sequences; the projector averages above
 run over positions within each sequence. The paper uses
 all three token positions and `lag=100` training steps. A zero increment has
@@ -103,7 +103,7 @@ the pooled linear 90th percentile across
 positions, heads, and pairs. Repeated occurrences of each token must yield
 the same key for this representation.
 
-For general model integration, each key $k^{(n)}_{\mu,\ell,t}(\mathbf{X})$
+For general model integration, each key $k^{(n)}_{\mu,\ell,t}(X)$
 retains its full input context. The default compares fixed occurrence endpoints
 `(probe, token_position)`. It uniformly samples up to 4,096 unordered pairs of
 distinct probes at matching positions without replacement, using a fixed
