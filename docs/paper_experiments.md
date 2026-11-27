@@ -40,9 +40,17 @@ cohort and add no distinct runs.
 
 ## Shared Settings
 
+For these discrete tasks, `tokens` stores integer token IDs. In the paper's
+vector notation, $x_i$ is the corresponding one-hot vector and
+$\mathbf{x}=[x_1^\top;\ldots;x_S^\top]$ is the full input sequence.
+The model implements $\operatorname{Embed}_t(x_i)$ by selecting the matching
+row of its learned token-embedding table, then adds the positional embedding
+to obtain $h_{i,0,t}(\mathbf{x})$. This lookup evaluates the one-hot linear
+embedding without allocating one-hot arrays.
+
 | Component | Setting |
 |---|---|
-| Inputs | $S=3$ tokens `[a, b, 113]`; the last token is the readout position. |
+| Inputs | $S=3$ token IDs `[a, b, 113]`; the last token is the readout position. |
 | Tasks | Addition and copy use operands 0–112; multiplication uses 1–112. Targets are `(a+b) mod 113`, `a`, and `(a*b) mod 113` respectively; multiplication classes are stored with a zero-based offset. |
 | Split | 30% training, 70% held out; data seed 0. Addition/copy use the Python-random permutation; multiplication uses the NumPy permutation. |
 | Transformer | One pre-LayerNorm block, unmasked softmax attention, model width $d_{\mathrm{model}}=128$, $H=4$ heads of width $d_h=32$, and a 512-wide ReLU MLP. |

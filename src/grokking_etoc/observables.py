@@ -1,7 +1,7 @@
 """Input-dependent coherent-projector observables from finite Gram matrices.
 
 The archived arithmetic QK signal uses *all* token projectors.
-For each input x in the N-probe set and each of H heads, hat(P_Q) and
+For each input sequence matrix (bold x) in the N-probe set and each of H heads, hat(P_Q) and
 hat(P_K) are token-averaged operators (no bar). With all S token positions,
 hat(P_Q) = sum_i hat(P_q_i)/S and hat(P_K) = sum_mu hat(P_k_mu)/S.
 For X in {Q,K}, hat(V_X) = (hat(P_X)(t) - hat(P_X)(t-Delta))/Delta,
@@ -11,7 +11,7 @@ The local value is Tr([hat(V_Q),hat(V_K)]^dagger [hat(V_Q),hat(V_K)])
 over probes and heads only when every denominator resolves.
 The original Delta is 100 training steps.
 
-The same-step KK signal pools ordered, distinct-token pairs independently
+The archived token-representative KK signal pools ordered, distinct-token pairs independently
 at positions 0 and 1 and every head, then takes the linear 90th percentile
 of the unnormalized squared-commutator trace, giving Gamma_ell^{KK}(t).
 Duplicate token occurrences
@@ -346,8 +346,9 @@ def temporal_qk(q, k, previous_q, previous_k, *, lag=100, theta=None,
     """Compute the temporal QK record and per-probe/head ``locals``.
 
     Inputs have shape [probes, heads, tokens, head_dim] = [N,H,S,d_h].
-    Previous arrays must be from exactly Delta (``lag``) training steps
-    earlier; callers manage step IDs.
+    Current and previous arrays represent the same fixed input sequences in
+    the same order. Previous arrays must be from exactly Delta (``lag``)
+    training steps earlier; callers manage step IDs.
     All tokens are included by default, preserving the archived three-token
     experiment. Explicit subsets define a different mixture and are reported.
     ``precision`` is 'auto', 'float64', or 'mpmath' (force 50/80-digit checks).

@@ -6,9 +6,12 @@ The resulting overlaps define the Query–Key and Key–Key ETOCs below. The
 training settings; [model integration](model_integration.md) explains how to
 supply actual query/key arrays.
 
-The paper writes an input as $x=(x_1,\ldots,x_S)$ and the fixed probe set as
-$\mathcal{P}$, with $N=|\mathcal{P}|$. There are $S$ token positions and $H$
-attention heads; $d_h$ is the query/key head dimension. The array axes
+The paper writes each input token vector as $x_i\in\mathbb{R}^{d_{\mathrm{in}}}$
+and stacks the vectors into one sequence matrix
+$\mathbf{x}=[x_1^\top;\ldots;x_S^\top]\in\mathbb{R}^{S\times d_{\mathrm{in}}}$.
+The fixed probe set is $\mathcal{P}\subset\mathbb{R}^{S\times d_{\mathrm{in}}}$,
+with $N=|\mathcal{P}|$. There are $S$ token positions and $H$
+attention heads; $d_h$ is the query/key head dimension. The query/key array axes
 `[probe, head, token, head_dim]` therefore correspond to $[N,H,S,d_h]$.
 
 ## Coherent-State Representation
@@ -44,28 +47,29 @@ the phase used in the projector calculation.
 
 ## Query–Key ETOC
 
-For each probe and head, $\hat{P}^{(n)}_{Q,\ell,t}(x)$ and
-$\hat{P}^{(n)}_{K,\ell,t}(x)$ average the selected token projectors. With all
+For each probe and head, $\hat{P}^{(n)}_{Q,\ell,t}(\mathbf{x})$ and
+$\hat{P}^{(n)}_{K,\ell,t}(\mathbf{x})$ average the selected token projectors. With all
 $S$ positions, these averages are
 
 ```math
 \begin{aligned}
-\hat{P}^{(n)}_{Q,\ell,t}(x)
-&=\frac{1}{S}\sum_{i=1}^{S}\hat{P}_{q^{(n)}_{i,\ell,t}(x)},\\
-\hat{P}^{(n)}_{K,\ell,t}(x)
-&=\frac{1}{S}\sum_{\mu=1}^{S}\hat{P}_{k^{(n)}_{\mu,\ell,t}(x)}.
+\hat{P}^{(n)}_{Q,\ell,t}(\mathbf{x})
+&=\frac{1}{S}\sum_{i=1}^{S}\hat{P}_{q^{(n)}_{i,\ell,t}(\mathbf{x})},\\
+\hat{P}^{(n)}_{K,\ell,t}(\mathbf{x})
+&=\frac{1}{S}\sum_{\mu=1}^{S}\hat{P}_{k^{(n)}_{\mu,\ell,t}(\mathbf{x})}.
 \end{aligned}
 ```
 
 Uppercase subscripts $Q$ and $K$ label token-averaged operators, without a bar.
-Their changes across a fixed observation interval $\Delta$ (`lag`) are
+For the same input $\mathbf{x}$ at steps $t$ and $t-\Delta$, their changes
+across the fixed observation interval $\Delta$ (`lag`) are
 
 ```math
 \begin{aligned}
-\hat{V}^{(n)}_{Q,\ell,t}(x)
-&=\frac{\hat{P}^{(n)}_{Q,\ell,t}(x)-\hat{P}^{(n)}_{Q,\ell,t-\Delta}(x)}{\Delta},\\
-\hat{V}^{(n)}_{K,\ell,t}(x)
-&=\frac{\hat{P}^{(n)}_{K,\ell,t}(x)-\hat{P}^{(n)}_{K,\ell,t-\Delta}(x)}{\Delta}.
+\hat{V}^{(n)}_{Q,\ell,t}(\mathbf{x})
+&=\frac{\hat{P}^{(n)}_{Q,\ell,t}(\mathbf{x})-\hat{P}^{(n)}_{Q,\ell,t-\Delta}(\mathbf{x})}{\Delta},\\
+\hat{V}^{(n)}_{K,\ell,t}(\mathbf{x})
+&=\frac{\hat{P}^{(n)}_{K,\ell,t}(\mathbf{x})-\hat{P}^{(n)}_{K,\ell,t-\Delta}(\mathbf{x})}{\Delta}.
 \end{aligned}
 ```
 
@@ -78,8 +82,10 @@ normalized commutator is
 {2\operatorname{Tr}(\hat{V}_Q^2)\operatorname{Tr}(\hat{V}_K^2)}.
 ```
 
-The final signal $\Gamma_\ell^{QK}(t)$ averages local ratios over the $N$
-probes and $H$ heads, with factor $1/(NH)$. The paper uses
+The final signal $\Gamma_\ell^{QK}(t)$ averages local ratios over
+$\mathbf{x}\in\mathcal{P}$ and the $H$ heads, with factor $1/(NH)$.
+This average runs over complete input sequences; the projector averages above
+run over positions within each sequence. The paper uses
 all three token positions and `lag=100` training steps. A zero increment has
 an undefined ratio; in particular, there is no temporal QK value at step 0.
 
@@ -90,13 +96,15 @@ step. At positions 0 and 1, it selects one representative of each unique input
 token. Within each head, every ordered pair of distinct tokens contributes
 $C_{\mu,n,\ell,t}^{KK}(\alpha,\alpha')=2\kappa(1-\kappa)$.
 Here, $\kappa$ abbreviates $\kappa_{\mu,n,\ell,t}(\alpha,\alpha')$, the squared
-coherent overlap of the two selected keys.
+coherent overlap of the two selected keys. In this experimental preset,
+$\alpha,\alpha'$ identify distinct token inputs at position $\mu$.
 The signal $\Gamma_\ell^{KK}(t)$ applies the quantile $Q_p$, with $p=0.9$:
 the pooled linear 90th percentile across
 positions, heads, and pairs. Repeated occurrences of each token must yield
 the same key for this representation.
 
-For general model integration, the default compares fixed occurrence endpoints
+For general model integration, each key $k^{(n)}_{\mu,\ell,t}(\mathbf{x})$
+retains its full input context. The default compares fixed occurrence endpoints
 `(probe, token_position)`. It uniformly samples up to 4,096 unordered pairs of
 distinct probes at matching positions without replacement, using a fixed
 seed. Every pair contributes both directions in each head. Explicit endpoint

@@ -21,6 +21,9 @@ def capture_qk(model, inputs, extractor):
 
     The extractor returns the actual attention queries/keys, after positional
     transforms if any, with [probe,head,token,head_dim] = [N,H,S,d_h] axes.
+    ``inputs`` passes unchanged to the extractor. The model owns its embedding
+    and accepts its native input format, such as token IDs or token vectors.
+    Each probe represents a full input sequence (bold x in the paper).
     Custom fused/rotary
     attention needs an explicit extractor; there is no guessed automatic hook.
     Inputs must already be on the model's device. Diagnostics run without grad.

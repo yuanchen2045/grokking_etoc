@@ -176,7 +176,8 @@ class ETOCMonitor(SignalMonitor):
     """Measure fixed probes of a single attention layer at regular training steps.
 
     Pass actual q/k with shape [probe,head,token,head_dim] = [N,H,S,d_h].
-    Without probe_tokens,
+    Each probe is a full input sequence (bold x in the paper); keep probe
+    contents and order fixed across observations. Without probe_tokens,
     KK compares fixed pairs of probe keys at matching positions. Passing integer
     probe_tokens selects the original token-representative preset unless kk_mode
     explicitly selects fixed_pairs. The model owns its input embedding.

@@ -5,10 +5,30 @@ queries and keys entering one attention layer, including positional
 transformations, as arrays shaped `[probe, head, token, head_dim]`. Keep probe
 identities/order, token positions, coordinates, and head correspondence fixed.
 
-These axes correspond to $[N,H,S,d_h]$: $N$ probe inputs $x\in\mathcal{P}$,
+These axes correspond to $[N,H,S,d_h]$: $N$ probe inputs $\mathbf{x}\in\mathcal{P}$,
 $H$ heads, $S$ token positions, and head dimension $d_h$.
-The model constructs the initial representation
-$H_{0,t}(x)\in\mathbb{R}^{S\times d_{\mathrm{model}}}$ for each input.
+Each $x_i\in\mathbb{R}^{d_{\mathrm{in}}}$ is one input token vector;
+$\mathbf{x}\in\mathbb{R}^{S\times d_{\mathrm{in}}}$ stacks the $S$ vectors as rows.
+The model's embedding map
+$\operatorname{Embed}_t:\mathbb{R}^{d_{\mathrm{in}}}\to\mathbb{R}^{d_{\mathrm{model}}}$
+constructs the initial hidden states. With the paper's positional embeddings,
+
+```math
+\begin{aligned}
+h_{i,0,t}(\mathbf{x})
+&=\operatorname{Embed}_t(x_i)+E_{\mathrm{pos};t}[i],\\
+H_{0,t}(\mathbf{x})
+&=[h_{1,0,t}(\mathbf{x})^\top;\ldots;h_{S,0,t}(\mathbf{x})^\top]
+\in\mathbb{R}^{S\times d_{\mathrm{model}}}.
+\end{aligned}
+```
+
+`capture_qk` passes `inputs` unchanged to your extractor, so use the input
+format your model expects. A batch of vector sequences has shape
+`[N,S,d_in]`; the paper's discrete-task model accepts token IDs with shape
+`[N,S]` and performs its own embedding lookup. The
+[experiment guide](paper_experiments.md#shared-settings) connects that lookup
+to the vector notation.
 
 ## Collect Measurements
 

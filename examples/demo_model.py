@@ -72,8 +72,10 @@ class OneLayerTransformer(nn.Module):
     """Unmasked stable softmax attention, with two pre-LN residual blocks.
 
     Forward returns ``(logits, q, k)``; q/k have shape ``[batch,4,3,32]``.
-    For the fixed probes this is [N,H,S,d_h]. Initial token representations
-    form H_{0,t}(x) with shape [S,d_model]; logits contain the class scores z_c(x).
+    For the fixed probes this is [N,H,S,d_h]. Each input sequence is bold x
+    in the paper; its token vectors x_i are one-hot representations of IDs.
+    Learned token-ID lookup plus positional lookup constructs H_{0,t}(bold x)
+    with shape [S,d_model]; logits contain the class scores z_c(bold x).
     All parameters use float32, Gaussian fan-in initialization, zero biases,
     and LayerNorm gamma/beta of one/zero. There is no final LayerNorm.
     """
@@ -130,7 +132,7 @@ def build_data(cfg: DemoConfig):
     """Build the full task domain on CPU as NumPy int64 arrays.
 
     Addition/copy use operands 0..p-1; multiplication uses 1..p-1 and target
-    ``(a*b) % p - 1``. Every input is ``[a,b,p]``. The returned split
+    ``(a*b) % p - 1``. Every input uses token IDs ``[a,b,p]``. The returned split
     matches its task's source ordering; no labels participate in the split.
     """
     cfg.validate()
@@ -162,6 +164,7 @@ def build_data(cfg: DemoConfig):
 def fixed_probe_tokens(cfg: DemoConfig, data=None):
     """Return a fixed, label-independent held-out input permutation as NumPy.
 
+    The returned [N,S] integer array encodes the fixed full probe sequences.
     Default settings retain the original 64 probes. The three token positions
     are all kept; changing probe membership during training is unsupported.
     """
