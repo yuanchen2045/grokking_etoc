@@ -72,10 +72,10 @@ class OneLayerTransformer(nn.Module):
     """Unmasked stable softmax attention, with two pre-LN residual blocks.
 
     Forward returns ``(logits, q, k)``; q/k have shape ``[batch,4,3,32]``.
-    For the fixed probes this is [N,H,S,d_h]. Each input sequence is bold x
+    For the fixed probes this is [N,H,S,d_h]. Each input sequence is bold X
     in the paper; its token vectors x_i are one-hot representations of IDs.
-    Learned token-ID lookup plus positional lookup constructs H_{0,t}(bold x)
-    with shape [S,d_model]; logits contain the class scores z_c(bold x).
+    Learned token-ID lookup plus positional lookup constructs H_{0,t}(bold X)
+    with shape [S,d_model]; logits contain the class scores z_c(bold X).
     All parameters use float32, Gaussian fan-in initialization, zero biases,
     and LayerNorm gamma/beta of one/zero. There is no final LayerNorm.
     """

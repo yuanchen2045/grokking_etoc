@@ -1,7 +1,7 @@
 """Input-dependent coherent-projector observables from finite Gram matrices.
 
 The archived arithmetic QK signal uses *all* token projectors.
-For each input sequence matrix (bold x) in the N-probe set and each of H heads, hat(P_Q) and
+For each input sequence matrix (bold X) in the N-probe set and each of H heads, hat(P_Q) and
 hat(P_K) are token-averaged operators (no bar). With all S token positions,
 hat(P_Q) = sum_i hat(P_q_i)/S and hat(P_K) = sum_mu hat(P_k_mu)/S.
 For X in {Q,K}, hat(V_X) = (hat(P_X)(t) - hat(P_X)(t-Delta))/Delta,
